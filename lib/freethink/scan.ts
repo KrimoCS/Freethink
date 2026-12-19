@@ -5,7 +5,7 @@ const datePattern=new RegExp('\\b(?:20\\d{2}[-/.]\\d{1,2}[-/.]\\d{1,2}|\\d{1,2}[
 const week=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
 const dayName=/\b(?:sun(?:day)?|mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:rs(?:day)?)?|fri(?:day)?|sat(?:urday)?)s?\b\.?/gi;
 const times=/\b(?:noon|midnight|(?:[01]?\d|2[0-3])(?::[0-5]\d\s*(?:[ap]\.?\s?m\.?)?|\s*[ap]\.?\s?m\.?))(?=\W|$)/i;
-const deliverable=/\b(quiz(?:zes)?|test|exam(?:ination)?s?|mid[- ]?term|finals?|problem\s*sets?|labs?|report|project|presentation|homework|hw|assignment|worksheet|proposal|reflection|paper|portfolio|discussion|post|essay|journal|review|readings?|draft|exercise|response|assessment|case study|submission|bibliography|checkpoint|research|due|submit|deadline|deliverable|write[- ]?up|milestone|pset|practice)\b/i;
+const deliverable=/\b(quiz(?:zes)?|test|exam(?:ination)?s?|mid[- ]?term|finals?|problem\s*sets?|labs?|report|project|presentation|homework|hw|assignment|worksheet|proposal|reflection|paper|portfolio|discussion|post|essay|journal|review|readings?|draft|exercise|response|read|assessment|case study|submission|bibliography|checkpoint|research|due|submit|deadline|deliverable|write[- ]?up|milestone|pset|practice)\b/i;
 const skip=/\b(no class|class cancelled|holiday|office hours|spring break|fall break|thanksgiving|withdrawal|drop date|last day to|registration|semester begins|classes begin|first day of class|recess|university closed)\b/i;
 export type Parsed={title:string;kind:Kind;date:string;time:string;details:string;warning:string;checked:boolean;source:string};
 const pad=(i:number)=>String(i).padStart(2,'0');
@@ -53,6 +53,7 @@ function kindFor(s:string):Kind{
 export function scan(text:string,startYear:number){
  let year=startYear,last=0;
  const rows:Parsed[]=[],seen=new Set<string>();
+ const heading=courseName(text.slice(0,800));
  const lines=text.replace(/\r\n?/g,'\n').replace(/\u00a0/g,' ').split(/\n|;\s*(?=\S)/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);
  function push(raw:string,when:string,source:string,warning='',at=clock(raw)){
   const cleaned=label(raw);
@@ -68,7 +69,7 @@ export function scan(text:string,startYear:number){
  for(let i=0;i<lines.length;i++){
   let line=lines[i];
   if(skip.test(line)&&!/\b(due|submit)\b/i.test(line))continue;
-  if(line===courseName(text.slice(0,800))&&i===0)continue;
+  if(line===heading&&i===0&&!line.match(datePattern))continue;
   const next=lines[i+1];
   if(!line.match(datePattern)&&next?.match(datePattern)&&deliverable.test(line)&&(!label(next)||/^due\b/i.test(next)))line+=' '+lines[++i];
   else if(!label(line)&&line.match(datePattern)&&next&&deliverable.test(next)&&!next.match(datePattern))line+=' '+lines[++i];
@@ -101,7 +102,7 @@ export function scan(text:string,startYear:number){
    push(line,dates[0],line,'Check the repeating dates');continue
   }
   if(dates.length===1){
-   const range=/(?:\d{1,2}\s*[–—-]\s*\d{1,2}\b)/.test(line.replace(/\b20\d\d-\d\d-\d\d\b/g,''));
+   const range=/^\s*[-–—]\s*\d{1,2}\b/.test(line.slice(ds[0].index!+ds[0][0].length));
    const timeAmbiguous=/\bat\s+\d{1,2}\b/i.test(line)&&!clock(line);
    push(line,dates[0],line,tentative||(range?'Check date range':timeAmbiguous?'Check the time':''));continue
   }
@@ -114,9 +115,16 @@ export function scan(text:string,startYear:number){
     dates.forEach(d=>push(line,d,line,tentative||'Check multiple dates'));continue
   }
   const leading=!!label(pre)&&!deliverable.test(pieces.at(-1)||'');
+  const clauses=pieces.map((piece,k)=>{
+    if(k===pieces.length-1)return {time:clock(piece),title:''}
+    const time=piece.match(times);
+    const head=time&&time.index!==undefined?piece.slice(0,time.index):'';
+    if(time&&!label(head))return {time:clock(time[0]),title:piece.slice(time.index!+time[0].length)};
+    return {time:'',title:piece}
+  });
   dates.forEach((d,k)=>{
-   const raw=leading?(k===0?pre:pieces[k-1])+' '+(k===dates.length-1?pieces[k]:''):pieces[k];
-   push(raw,d,line,tentative,clock(raw))
+   const raw=leading?(k===0?pre:clauses[k-1].title):pieces[k];
+   push(raw,d,line,tentative,leading?clauses[k].time||clock(raw):clock(raw))
   })
  }
  return rows

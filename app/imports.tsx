@@ -7,9 +7,9 @@ import {formats,readFiles} from '../lib/freethink/files';
 import {type Entry,Dialog} from './ui';
 export type Save=(next:Planner,message?:string)=>Promise<boolean>;
 export type DialogProps={plan:Planner;save:Save;close:()=>void;busy:boolean};
-export const kinds:Kind[]=['Assignment','Exam','Quiz'];
+export const kinds:Kind[]=['Assignment','Exam','Quiz','Reading','Course'];
 export function Palette({color,change}:{color:string;change:(s:string)=>void}){
- return <div className="palette" role="group" aria-label="Class color">{colors.map((c,i)=><button type="button" key={c} style={{background:c}} aria-label={['Coral','Rose','Violet','Blue','Teal','Gold'][i]} aria-pressed={c===color} onClick={()=>change(c)}>{c===color&&<Check/>}</button>)}</div>
+ return <div className="palette" role="group" aria-label="Class color">{colors.map((c,i)=><button type="button" key={c} style={{background:c}} aria-label={['Purple','Pink','Violet','Blue','Sky blue','Black'][i]} aria-pressed={c===color} onClick={()=>change(c)}>{c===color&&<Check/>}</button>)}</div>
 }
 const keyFor=(v:{title:string;date:string;time:string})=>[v.title.trim().toLowerCase(),v.date,v.time].join('|');
 const newRow=():Parsed=>({title:'',date:'',time:'',kind:'Assignment',checked:true,warning:'',source:'',details:''});

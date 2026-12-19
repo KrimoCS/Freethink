@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
-import {CalendarDays,Check,ChevronDown,FileText,BookOpen,Plus,Settings2,Mic,Menu,X,LoaderCircle,Wind,Pause,Play,Square} from 'lucide-react';
+import {CalendarDays,Check,ChevronDown,FileText,BookOpen,Plus,Settings2,Mic,Menu,X,LoaderCircle,Pause,Play,Square} from 'lucide-react';
 import type {Course} from '../lib/freethink/model';
 import {readFiles,formats} from '../lib/freethink/files';
 export type Page='Home'|'Classes'|'Deadlines'|'Drafts'|'Study guides';
@@ -26,7 +26,7 @@ export function Header({page,go,courses,open,choose,paused,toggle}:{page:Page;go
  },[]);
  function nav(p:Page){shut();go(p)}
  return <header ref={ref}>
- <button className="brand" onClick={()=>nav('Home')} aria-label="Freethink home"><img src="/favicon.svg" alt=""/>Freethink</button>
+ <button className="brand" onClick={()=>nav('Home')} aria-label="Freethink home"><img src="/epiphany.svg" alt=""/>Freethink</button>
  <div className={'links '+(menu?'shown':'')}>
  <nav aria-label="Main">
  <div className="relative">
@@ -39,7 +39,7 @@ export function Header({page,go,courses,open,choose,paused,toggle}:{page:Page;go
  <button onClick={()=>{shut();open('settings')}}><Settings2/>Planner settings</button>
  </div>}
  </div>
- {(['Deadlines','Drafts','Study guides'] as Page[]).map(p=><button className={'nav '+(page===p?'on':'')} key={p} onClick={()=>nav(p)}>{p}</button>)}
+ {(['Deadlines','Drafts','Study guides'] as Page[]).map(p=><button className={'nav '+(page===p?'on':'')} key={p} onClick={()=>nav(p)}>{p==='Study guides'?'Study':p}</button>)}
  </nav>
  <div className="tools">
  <button className="pill calendar" onClick={()=>{shut();open('calendar')}}><CalendarDays/>Apple Calendar</button>
@@ -50,7 +50,7 @@ export function Header({page,go,courses,open,choose,paused,toggle}:{page:Page;go
  {page==='Home'&&<button className="motion" aria-label={paused?'Play background':'Pause background'} title={paused?'Play background':'Pause background'} onClick={toggle}>{paused?<Play/>:<Pause/>}</button>}
  </header>
 }
-export function Sky(){return <div aria-hidden className="sky"><div className="cloud coral"/><div className="cloud blue"/><div className="cloud rose"/><div className="cloud gold"/><div className="sun"/><div className="day"/><div className="night"/><div className="halo"/><div className="grain"/></div>}
+export function Sky(){return <div aria-hidden className="sky"><div className="cloud pink"/><div className="cloud blue"/><div className="cloud rose"/><div className="cloud violet"/><div className="cloud skyblue"/><div className="sun"/><div className="day"/><div className="night"/><div className="halo"/><div className="grain"/></div>}
 export function Home({start,entry,change,busy}:{start:(v:Entry)=>void;entry:Entry;change:(v:Entry)=>void;busy:boolean}){
  const input=useRef<HTMLInputElement>(null),area=useRef<HTMLTextAreaElement>(null),menu=useRef<HTMLDivElement>(null);
  const [hover,setHover]=useState(false),[drop,setDrop]=useState(false),[progress,setProgress]=useState(''),[error,setError]=useState('');
@@ -111,5 +111,5 @@ export function Home({start,entry,change,busy}:{start:(v:Entry)=>void;entry:Entr
  </div></main>
 }
 export function Blank({title,desc,action,label}:{title:string;desc:string;action:()=>void;label:string}){
- return <div className="blank"><Wind/><h2>{title}</h2><p>{desc}</p><button className="dark pill" onClick={action}>{label}</button></div>
+ return <div className="blank"><img src="/epiphany.svg" width="43" height="43" alt=""/><h2>{title}</h2><p>{desc}</p><button className="dark pill" onClick={action}>{label}</button></div>
 }

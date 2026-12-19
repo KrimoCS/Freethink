@@ -11,3 +11,13 @@ This branch is a standalone version of the interface. Class data stays in local 
 ## What to check
 
 The scanner uses US month-first dates and rule-based extraction, including English OCR. Compare the review screen with your original syllabus, especially tables, holidays, recurring dates and missing years. Guides and draft starters use text from the selected class. Add your own evidence and check the wording before using a draft. Calendar exports are one-time snapshots.
+
+## Planner details
+
+- **Classes** manages courses, colors and planning-outline preferences.
+- **Deadlines** includes a full timeline, assignment and exam filters, weekly readings, course dates and completed work. Dates marked “week only” or “TBA” stay distinct from exact deadlines.
+- **Drafts** prepares editable starters as material is saved and makes them available seven calendar days before each assignment. Edited drafts are preserved.
+- **Study** opens study guides, flashcards, source editing and a print view.
+- **Apple Calendar** exports a one-time .ics file. You can select a course, add reminders and include weekly reading blocks.
+- The animated pink, purple, blue, white and black background can be paused. Motion also follows the device preference.
+- See [server](server/README.md) for the optional authenticated storage components.

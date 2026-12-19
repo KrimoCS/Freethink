@@ -1,24 +1,118 @@
-import {useEffect,useState} from 'react'
-import {Header,Home,Sky,Dialog,type Entry,type Page} from './ui'
-import {Import} from './imports'
-import {empty,saveFile,showDate,today,addDays,type Planner} from '../lib/freethink/model'
-import {prepare,makeGuide} from '../lib/freethink/study'
-import {calendar} from '../lib/freethink/calendar'
-import {getPlanner,storePlanner} from '../lib/freethink/storage'
+'use client';
+import {createPortal} from 'react-dom';
+import {useEffect,useRef,useState} from 'react';
+import {Check,FilePlus2,PenLine,Plus,CalendarDays,BookOpen,Clock3,NotebookPen,X} from 'lucide-react';
+import {Header,Home,Sky,Blank,Dot,type Entry,type Page} from './ui';
+import {Import} from './imports';
+import {EditClass,EditDeadline,EditDraft,ExportCalendar,Options,Settings} from './edit';
+import {Guide} from './guide';
+import {type Planner,type Deadline,type Course,type Material,today,empty,colors,order,showDate,dateLabel,timingLabel,addDays,id} from '../lib/freethink/model';
+import {getPlanner,storePlanner} from '../lib/freethink/storage';
+import {prepare} from '../lib/freethink/study';
+type Panel={type:'add'|'calendar'|'settings'}|{type:'import';entry:Entry;course:string;material?:Material}|{type:'class';course:Course}|{type:'edit'|'new'|'draft';d:Deadline};
+const fresh:Entry={mode:'Syllabus',text:'',name:''};
+const groups=['All dates','Assignments','Exams & quizzes','Weekly work','Course','Done'];
 export default function Freethink(){
- const [p,set]=useState(empty),[version,v]=useState(0),[page,go]=useState<Page>('Home'),[show,pop]=useState(''),[entry,change]=useState<Entry>({mode:'Syllabus',text:'',name:''});
- const [selected,select]=useState('');
- useEffect(()=>{getPlanner().then(a=>{set(a.data);v(a.version)})},[]);
- async function save(next:Planner){const data=prepare(next,p);const ver=await storePlanner(data,version);v(ver);set(data);return true}
- const courseItems=p.items.filter(d=>!selected||d.course===selected);
- return <div className={'shell '+(p.paused?'paused':'')}>
- <Sky/><Header page={page} courses={p.courses} go={go} choose={s=>{select(s);go('Classes')}} open={s=>{if(s==='add')change({mode:'Syllabus',text:'',name:''});pop(s)}} paused={p.paused} toggle={()=>save({...p,paused:!p.paused})}/>
- {page==='Home'?<Home start={e=>{change(e);pop('import')}} entry={entry} change={change} busy={false}/>:<main style={{width:'min(90%,760px)',margin:'60px auto',padding:28,borderRadius:28,background:'#fff'}}>
- <h1>{page}</h1>{p.courses.map(c=><button className="pill" key={c.id} onClick={()=>select(c.id)}>{c.name}</button>)}
- {page==='Study guides'?p.courses.filter(c=>!selected||selected===c.id).map(c=><section key={c.id}><h2>{c.name}</h2>{makeGuide(c.materials).points.map((x,i)=><p key={i}>{x.text}</p>)}</section>):courseItems.filter(d=>page!=='Drafts'||d.kind==='Assignment').map(d=><div key={d.id}><h3>{d.title}</h3><p>{showDate(d.date)} {d.time}</p>{page==='Drafts'&&<p style={{whiteSpace:'pre-wrap'}}>{today(p.timezone)>=addDays(d.date,-7)?d.starter:'Opens '+showDate(addDays(d.date,-7))}</p>}</div>)}
- <button className="pill dark" onClick={()=>go('Home')}>Import materials</button></main>}
- {(show==='import'||show==='add')&&<Import entry={entry} selected={show==='add'?'':selected} adding={show==='add'} plan={p} save={save} close={()=>pop('')} busy={false} finish={(s,study)=>{select(s);pop('');change({mode:'Syllabus',text:'',name:''});go(study?'Study guides':'Deadlines')}}/>}
- {show==='settings'&&<Dialog title="Planner settings" close={()=>pop('')}><button className="pill" onClick={()=>save({...p,paused:!p.paused})}>{p.paused?'Play':'Pause'} background</button></Dialog>}
- {show==='calendar'&&<Dialog title="Apple Calendar" close={()=>pop('')}><button className="pill" disabled={!p.items.length} onClick={()=>saveFile(calendar(p,p.items),'Freethink.ics','text/calendar')}>Export all deadlines</button></Dialog>}
+ const [plan,set]=useState<Planner>(empty),[busy,wait]=useState(false),[ready,loaded]=useState(false);
+ const [page,pageTo]=useState<Page>('Home'),[selected,select]=useState(''),[group,filter]=useState('All dates');
+ const [panel,open]=useState<Panel|null>(null),[message,notify]=useState(''),[error,warn]=useState('');
+ const [entry,change]=useState<Entry>(fresh),[now,setNow]=useState(''),[reduce,reduced]=useState(false),[motion,moved]=useState(false);
+ const version=useRef(0),saving=useRef(false);
+ useEffect(()=>{
+  let live=true;
+  if(new URLSearchParams(window.location.search).get('view')==='deadlines')pageTo('Deadlines');
+  reduced(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  getPlanner().then(({data,version:v})=>{if(live){set({...data,courses:data.courses.map((c,i)=>colors.includes(c.color)?c:{...c,color:colors[i%colors.length]})});version.current=v;loaded(true)}}).catch(()=>{if(live)warn('Couldn’t open your saved classes. Refresh to try again.')});
+  return()=>{live=false}
+ },[]);
+ useEffect(()=>{
+  const refresh=()=>setNow(today(plan.timezone));refresh();const t=setInterval(refresh,30000);window.addEventListener('focus',refresh);
+  return()=>{clearInterval(t);window.removeEventListener('focus',refresh)}
+ },[plan.timezone]);
+ useEffect(()=>{if(message){const t=setTimeout(()=>notify(''),3300);return()=>clearTimeout(t)}},[message]);
+ useEffect(()=>{if(!panel)warn(s=>ready?'':s)},[panel,ready]);
+ async function save(p:Planner,msg=''){
+  if(!ready||saving.current){if(!ready)warn('Your saved planner is unavailable. Refresh before saving.');return false}
+  wait(true);saving.current=true;warn('');
+  try{
+    const next=prepare(p,plan);
+    version.current=await storePlanner(next,version.current);set(next);notify(msg);return true
+  }catch(e){warn((e as Error).message||'Unable to save. Please try again.');return false}
+  finally{wait(false);saving.current=false}
+ }
+ function go(p:Page,c?:string){open(null);pageTo(p);select(c!==undefined?c:p==='Classes'||p==='Home'?'':selected);filter('All dates');window.scrollTo(0,0)}
+ const close=()=>{if(!saving.current)open(null)};
+ const paused=plan.paused||(reduce&&!motion);
+ function toggle(){moved(true);void save({...plan,paused:!paused})}
+ function add(study:boolean,c=selected,material?:Material){open({type:'import',entry:{mode:study?'Study material':'Syllabus',text:material?.text||'',name:material?.title||''},course:c,material})}
+ function deadline(){
+  if(!plan.courses.length){open({type:'add'});return}
+  open({type:'new',d:{id:id(),title:'',course:selected||plan.courses[0].id,kind:'Assignment',date:now,time:'',details:'',done:false}})
+ }
+ const list=plan.items.filter(d=>!selected||selected===d.course).sort(order);
+ const displayed=list.filter(d=>group==='Done'?d.done:!d.done&&(group==='All dates'||(group==='Assignments'&&d.kind==='Assignment')||(group==='Exams & quizzes'&&(d.kind==='Exam'||d.kind==='Quiz'))||(group==='Weekly work'&&d.kind==='Reading')||(group==='Course'&&d.kind==='Course')));
+ const drafts=list.filter(d=>d.date&&d.timing!=='week'&&d.kind==='Assignment'&&(!d.done||d.draft!==undefined));
+ const current=plan.courses.find(c=>c.id===selected);
+ const study=page==='Study guides',isHome=page==='Home';
+ const props={plan,save,busy,close};
+ function title(d:Deadline){
+  const c=plan.courses.find(c=>c.id===d.course);
+  return <span className="grow"><strong>{d.title}</strong><span className="sub"><Dot color={c?.color}/>{c?.name} · {d.kind}{d.points?' · '+d.points+' pts':''}</span></span>
+ }
+ const addClass=()=>open({type:'add'});
+ const toast=error?<div className="toast error" role="alert">{error}<button aria-label="Dismiss" onClick={()=>warn('')}><X/></button></div>:message?<div className="toast" role="status"><Check/>{message}</div>:null;
+ return <div className={'shell '+(!isHome?'inner ':'')+(paused?'paused':motion?'play':'')}>
+ {isHome&&<Sky/>}
+ <Header page={page} go={go} courses={plan.courses} open={type=>open({type})} choose={c=>go(c?'Deadlines':'Classes',c)} paused={paused} toggle={toggle}/>
+ {isHome?<Home entry={entry} change={change} busy={busy} start={e=>{
+ const name=e.text.split('\n').slice(0,5).join(' ').toLowerCase();
+ const c=plan.courses.find(c=>name.includes(c.name.toLowerCase()));
+ open({type:'import',entry:e,course:c?.id||(e.mode==='Study material'&&plan.courses.length===1?plan.courses[0].id:'')})
+ }}/>:
+ <main className="workspace">
+ <div className="between heading wrap"><h1>{page}</h1><div className="actions wrap">
+ {page!=='Classes'&&plan.courses.length>0&&<select aria-label="Filter by class" className="compact" value={selected} onChange={e=>select(e.target.value)}><Options courses={plan.courses}/></select>}
+ {page==='Deadlines'&&<button className="pill dark" onClick={deadline}><Plus/>Add deadline</button>}
+ {page==='Classes'&&<button className="pill dark" onClick={()=>add(false,'')}><FilePlus2/>Import syllabus</button>}
+ {study&&!current&&<button className="pill dark" onClick={()=>add(true,'')}><Plus/>Add material</button>}
+ </div></div>
+ {!ready?<p>{error||'Loading your planner…'}</p>:!plan.courses.length?<Blank title={study?'Create your first study guide':page==='Drafts'?'Start with a syllabus':'Add your first class'} desc={study?'Choose a class name and add notes, readings or slides to build a guide and flashcards.':page==='Drafts'?'Editable rough drafts are available seven days before each assignment is due.':'Scan a syllabus to organize your deadlines, or add a class and enter dates by hand.'} label={study?'Add study material':'Add class'} action={study?()=>add(true,''):addClass}/>:
+ page==='Classes'||study&&!current?<div className="classGrid">{plan.courses.map(c=>{
+ const upcoming=plan.items.filter(d=>d.course===c.id&&d.date>=now&&!d.done).sort(order);
+ const openClass=()=>go(study?'Study guides':'Deadlines',c.id);
+ return <section className="course" key={c.id}><div className="between"><Dot color={c.color}/><button className="icon" aria-label={'Edit '+c.name} onClick={()=>open({type:'class',course:c})}><PenLine/></button></div>
+ <button className="className" onClick={openClass}>{c.name}</button>
+ <p>{study?c.materials.length+(c.materials.length===1?' source':' sources'):upcoming.length+' pending · '+(upcoming[0]?'Next '+showDate(upcoming[0].date,false):'No upcoming dates')}</p>
+ <div className="actions wrap"><button className="pill" onClick={openClass}>{study?<BookOpen/>:<CalendarDays/>}{study?'Open guide':'Deadlines'}</button>
+ <button className="text-button" onClick={()=>study?add(true,c.id):go('Study guides',c.id)}>{study?'Add material':'Study'}</button></div></section>})}</div>:
+ study&&current?<Guide key={current.id} course={current} items={list} add={()=>add(true,current.id)} edit={m=>add(true,current.id,m)} remove={async m=>{await save({...plan,courses:plan.courses.map(c=>c.id===selected?{...c,materials:c.materials.filter(t=>t.id!==m.id)}:c)},'Material deleted')}}/>:
+ page==='Deadlines'?<>
+ <div className="between wrap filters"><div className="tabs">{groups.map(g=><button className={group===g?'active':''} key={g} onClick={()=>filter(g)}>{g}</button>)}</div>
+ <button className="text-button" onClick={()=>add(false)}><FilePlus2/>Import syllabus</button></div>
+ {displayed.length?<div className="sheet rows">{displayed.map(d=><div className="entry" key={d.id}>
+ <button className={'tick '+(d.done?'checked':'')} disabled={busy} aria-label={(d.done?'Reopen ':'Complete ')+d.title} onClick={()=>save({...plan,items:plan.items.map(item=>item===d?{...item,done:!item.done}:item)},d.done?'Deadline reopened':'Marked as done')}>{d.done&&<Check/>}</button>
+ <button className="rowMain" onClick={()=>open({type:'edit',d})}>{title(d)}
+ <span className={'due '+(d.timing==='conflict'||d.timing==='tentative'||d.timing==='undated'||(d.timing==='week'&&d.kind==='Exam')?'warn':'')}>{d.date===now&&!d.timing?'Today':dateLabel(d)}<span className="sub">{timingLabel(d)}</span></span></button>
+ <button className="icon" aria-label={'Edit '+d.title} onClick={()=>open({type:'edit',d})}><PenLine/></button>
+ </div>)}</div>:<Blank title={group==='Done'?'No completed work yet':'No deadlines in this view'} desc={group==='Done'?'Check off a deadline to move it here.':'Add a date by hand or import your course schedule.'} action={group==='Done'?()=>filter('All dates'):deadline} label={group==='Done'?'See all dates':'Add deadline'}/>}
+ </>:<>
+ <p className="lead">Drafts and planning outlines open seven days before the due date. Add the prompt and class notes for a more specific starting point.</p>
+ {!drafts.length?<Blank title="No assignments here yet" desc="Drafts are available for assignments. Exams and quizzes stay in Deadlines." label="Add assignment" action={deadline}/>:['Ready','Scheduled'].map(group=>{
+ const rows=drafts.filter(d=>(addDays(d.date,-7)<=now||d.draft!==undefined)===(group==='Ready'));
+ return rows.length?<section key={group} className="draft-group"><h2>{group}</h2><div className="sheet rows">{rows.map(d=><div className="entry draft" key={d.id}>
+ <button className="rowMain" onClick={()=>open({type:group==='Ready'?'draft':'edit',d})}>
+ {group==='Ready'?<NotebookPen/>:<Clock3/>}{title(d)}<span className="due">Due {showDate(d.date,false)}<span className="sub">{group==='Ready'?d.draft===undefined?plan.courses.find(c=>c.id===d.course)?.outlinesOnly?'Planning outline':'Rough draft':'Edited':'Opens '+showDate(addDays(d.date,-7),false)}</span></span></button>
+ <button className="pill" onClick={()=>open({type:group==='Ready'?'draft':'edit',d})}>{group==='Ready'?'Open draft':'Edit prompt'}</button>
+ </div>)}</div></section>:null
+ })}
+ </>}
+ </main>}
+ {panel&&(panel.type==='import'||panel.type==='add')&&<Import {...props} adding={panel.type==='add'} entry={panel.type==='import'?panel.entry:fresh} material={panel.type==='import'?panel.material:undefined} selected={panel.type==='import'?panel.course:''} finish={(id,study)=>{if(isHome&&panel.type==='import')change(fresh);go(study?'Study guides':'Deadlines',id)}}/>}
+ {panel?.type==='settings'&&<Settings {...props} plan={{...plan,paused}} save={async(p,m)=>{moved(true);return save(p,m)}}/>}
+ {panel?.type==='calendar'&&<ExportCalendar {...props} add={deadline}/>}
+ {panel?.type==='class'&&<EditClass {...props} course={panel.course} removed={()=>go('Classes','')}/>}
+ {(panel?.type==='edit'||panel?.type==='new')&&<EditDeadline {...props} item={panel.d} fresh={panel.type==='new'}/>}
+ {panel?.type==='draft'&&<EditDraft {...props} item={panel.d}/>}
+ {error&&panel&&typeof document!=='undefined'&&document.querySelector('dialog')?createPortal(toast,document.querySelector('dialog')!):toast}
  </div>
 }

@@ -1,7 +1,8 @@
 import type {Course,Deadline,Material,Planner} from './model';
 export type Card={q:string;a:string;term?:string;from:string};
 const clean=(t:string)=>t.replace(/^(\s*[-+•–*]|\s*\d+[.)]\s+|#+)+\s*/,'').replace(/\s+/g,' ').trim();
-const words=(s:string)=>s.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu)?.filter(w=>!new Set('are what and how the who where this that there for will was with then have from than one discuss write essay reflection your assignment explain when into their using which about answer question draft paper research chapter read should must project'.split(' ')).has(w))||[];
+const stop=new Set('are what and how the who where this that there for will was with then have from than one discuss write essay reflection your assignment explain when into their using which about answer question draft paper research chapter read should must project'.split(' '));
+const words=(s:string)=>s.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu)?.filter(w=>!stop.has(w))||[];
 const sentence=(s:string)=>s.replace(/[\s.:;]+$/,'')+'.';
 const cap=(s:string)=>s[0]?.toUpperCase()+s.slice(1);
 function syllabusOnly(line:string){
@@ -11,9 +12,11 @@ export function makeGuide(materials:Material[]){
  const points:{text:string;from:string}[]=[],cards:Card[]=[],seen=new Set<string>(),topics:string[]=[];
  const sources=materials.slice().sort((a,b)=>+a.syllabus-+b.syllabus);
  for(const mat of sources){
+  if(mat.syllabus&&sources.some(s=>!s.syllabus)&&/\bWeek 1\b/i.test(mat.text)&&/\bgrading\b/i.test(mat.title))continue;
   const lines=mat.text.split(/\n|(?<=[.?!])\s+(?=[A-Z0-9])/).map(clean).filter(s=>s.length>1&&(!mat.syllabus||!syllabusOnly(s)));
   for(let i=0;i<lines.length;i++){
    const text=lines[i];const key=text.toLowerCase().replace(/\W/g,'');
+   if(mat.syllabus&&/^[A-Z]{2,7}[- ]?\d{3,4}[A-Z]?\b/.test(text))continue;
    if(seen.has(key)||!key)continue;seen.add(key);
    const from=mat.title;
    if(text.endsWith('?')&&lines[i+1]&&!lines[i+1].endsWith('?')){
@@ -44,6 +47,13 @@ function paragraph(s:string){
  return definition?sentence(definition[1]+' refers to '+definition[2]):sentence(s)
 }
 export function starter(item:Deadline,course:Course,guide=makeGuide(course.materials)){
+ if(course.outlinesOnly){
+   return [item.title,'Planning notes',item.details||'Check the assignment prompt and grading criteria.',
+    'My response to the prompt\n[Write your own central claim.]',
+    'Evidence to use\n[List specific examples, readings or observations and where to find them.]',
+    'My reasoning\n[Explain how each example supports the claim. Consider one alternative interpretation.]',
+    'Review after writing\nDid I answer each part of the prompt? Did I verify the sources, wording and required file format?'].join('\n\n')
+ }
  const context=item.title+' '+item.details;
  const query=words(context),match=(text:string)=>words(text).filter(t=>query.some(q=>t===q||t.length>5&&q.startsWith(t.slice(0,5)))).length;
  const ranked=guide.points.map(point=>({...point,score:match(point.text)})).filter(p=>p.score>0&&p.text.length<530&&!context.includes(p.text)&&!/\b(?:submit|write|explain|read|consider|address|analyze)\b/i.test(p.text)).sort((a,b)=>b.score-a.score);
