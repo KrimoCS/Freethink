@@ -1,0 +1,12 @@
+import {copyFileSync as copy, mkdirSync, readFileSync,writeFileSync} from "node:fs";
+import {gunzipSync} from "node:zlib";
+for(const dir of ['public/fonts','public/vendor','public/ocr'])mkdirSync(dir,{recursive:true});
+const install=(src,dest)=>copy('node_modules/'+src,'public/'+dest);
+for(const name of ['pdf.min.mjs','pdf.worker.min.mjs'])install('pdfjs-dist/build/'+name,'vendor/'+name);
+for(const name of ['tesseract.min.js','worker.min.js'])install('tesseract.js/dist/'+name,'ocr/'+name);
+for(const ext of ['wasm','js'])install('tesseract.js-core/tesseract-core-lstm.'+ext,'ocr/tesseract-core-lstm.'+ext);
+install('jszip/dist/jszip.min.js','vendor/jszip.min.js');
+install('@fontsource-variable/caveat/files/caveat-latin-wght-normal.woff2','fonts/caveat.woff2');
+install('@fontsource-variable/dm-sans/files/dm-sans-latin-standard-normal.woff2','fonts/dm.woff2');
+writeFileSync('public/ocr/eng.traineddata',gunzipSync(readFileSync('node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz')));
+for(const [src,dest] of [['pdfjs-dist/LICENSE','vendor/pdf-license.txt'],['jszip/LICENSE.markdown','vendor/jszip-license.txt'],['tesseract.js/LICENSE.md','ocr/license.md'],['tesseract.js-core/LICENSE','ocr/core-license.txt'],['@fontsource-variable/dm-sans/LICENSE','fonts/dm-LICENSE.txt'],['@fontsource-variable/caveat/LICENSE','fonts/caveat-LICENSE.txt']])install(src,dest);

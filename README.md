@@ -1,2 +1,13 @@
 # Freethink
-Syllabus To Semester Start Your #1 Tool for studying, assignments and more
+
+Freethink turns a class syllabus into a planner. Paste a schedule or import a PDF, Word document, PowerPoint file, image or text file. Review the dates, mark exams and assignments, and export a calendar file. Study guides pull concepts and practice questions from each class. Assignment prompts and class notes feed editable rough drafts that open a week before the due date.
+
+## Run this preview
+
+Use Node.js 24 and npm. In the repository folder, run `npm ci` followed by `npm run dev`. Open the local address printed by Vite. Use `npm run build` and `npm run preview` to try the production build.
+
+This branch is a standalone version of the interface. Class data stays in local storage in the browser that saved it. Clearing that storage removes the data. No account, API key or hosting credentials are included. Document readers and fonts are bundled during setup. Optional voice input uses your browser’s dictation service.
+
+## What to check
+
+The scanner uses US month-first dates and rule-based extraction, including English OCR. Compare the review screen with your original syllabus, especially tables, holidays, recurring dates and missing years. Guides and draft starters use text from the selected class. Add your own evidence and check the wording before using a draft. Calendar exports are one-time snapshots.

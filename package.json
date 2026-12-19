@@ -1,0 +1,30 @@
+{
+  "name": "freethink-semester-planner",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node prepare-assets.mjs && vite",
+    "build": "node prepare-assets.mjs && vite build",
+    "preview": "vite preview",
+    "test": "node --experimental-strip-types --test tests/*.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/caveat": "5.3.1",
+    "@fontsource-variable/dm-sans": "5.3.1",
+    "@tesseract.js-data/eng": "1.0.0",
+    "jszip": "3.10.1",
+    "lucide-react": "1.31.0",
+    "pdfjs-dist": "5.6.205",
+    "react": "19.2.6",
+    "react-dom": "19.2.6",
+    "tesseract.js": "7.0.0",
+    "tesseract.js-core": "7.0.0"
+  },
+  "devDependencies": {
+    "vite": "8.0.13",
+    "typescript": "5.9.3",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.6"
+  }
+}

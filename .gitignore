@@ -1,0 +1,8 @@
+node_modules/
+dist/
+public/vendor/
+public/ocr/
+public/fonts/
+*.tsbuildinfo
+.env*
+.DS_Store
