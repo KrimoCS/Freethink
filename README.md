@@ -21,3 +21,11 @@ The scanner uses US month-first dates and rule-based extraction, including Engli
 - **Apple Calendar** exports a one-time .ics file. You can select a course, add reminders and include weekly reading blocks.
 - The animated pink, purple, blue, white and black background can be paused. Motion also follows the device preference.
 - See [server](server/README.md) for the optional authenticated storage components.
+
+## Privacy and testing
+
+The preview is intended for ages 13 and up. Teen sessions require a guardian declaration and keep dictation and optional preference storage off. This is a self-declaration in the browser. Profile passwords must be at least eight characters. The site does not send marketing emails or collect payments.
+
+Find the policy pages and Cookie settings in the footer. Open Data & help for deletion, request templates and license notices. Full syllabus retention requires a separate opt-in. Use Classes → Planner settings for data export. See [the privacy and accessibility review](SAFETY.md) for the implementation checklist, third-party inventory, review limitations and items still open before a public launch.
+
+Run `npm test` on Node.js 24. Tests use generated credentials, fictional identifiers and sample classes.
