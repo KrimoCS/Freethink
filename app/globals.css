@@ -251,8 +251,10 @@ hr {
   animation: paper var(--duration) ease-in-out infinite;
 }
 .grain {
-  background: url("/noise.svg");
-  opacity: 0.085;
+  /* Keep the texture still as the gradient moves underneath it. */
+  background: url("/noise.svg") repeat;
+  mix-blend-mode: overlay;
+  opacity: 0.16;
 }
 @keyframes tide {
   0%,
