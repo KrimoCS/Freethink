@@ -1,15 +1,19 @@
 'use client';
 import {createPortal} from 'react-dom';
-import {useEffect,useRef,useState} from 'react';
+import {useCallback,useEffect,useRef,useState} from 'react';
 import {Check,FilePlus2,PenLine,Plus,CalendarDays,BookOpen,Clock3,NotebookPen,X} from 'lucide-react';
 import {Header,Home,Sky,Blank,Dot,type Entry,type Page} from './ui';
 import {Import} from './imports';
 import {EditClass,EditDeadline,EditDraft,ExportCalendar,Options,Settings} from './edit';
 import {Guide} from './guide';
 import {type Planner,type Deadline,type Course,type Material,today,empty,colors,order,showDate,dateLabel,timingLabel,addDays,id} from '../lib/freethink/model';
-import {getPlanner,storePlanner} from '../lib/freethink/storage';
+import {Policies} from './policies';
+import {saveMode,type Mode} from '../lib/freethink/consent';
+import {Account} from './account';
+import {type Profile,seal} from '../lib/freethink/profile';
+import {deleteProfile,getPlanner,storePlanner,writeProfile} from '../lib/freethink/storage';
 import {prepare} from '../lib/freethink/study';
-type Panel={type:'add'|'calendar'|'settings'}|{type:'import';entry:Entry;course:string;material?:Material}|{type:'class';course:Course}|{type:'edit'|'new'|'draft';d:Deadline};
+type Panel={type:'add'|'calendar'|'settings'|'signup'|'login'}|{type:'import';entry:Entry;course:string;material?:Material}|{type:'class';course:Course}|{type:'edit'|'new'|'draft';d:Deadline};
 const fresh:Entry={mode:'Syllabus',text:'',name:''};
 const groups=['All dates','Assignments','Exams & quizzes','Weekly work','Course','Done'];
 export default function Freethink(){
@@ -17,6 +21,13 @@ export default function Freethink(){
  const [page,pageTo]=useState<Page>('Home'),[selected,select]=useState(''),[group,filter]=useState('All dates');
  const [panel,open]=useState<Panel|null>(null),[message,notify]=useState(''),[error,warn]=useState('');
  const [entry,change]=useState<Entry>(fresh),[now,setNow]=useState(''),[reduce,reduced]=useState(false),[motion,moved]=useState(false);
+ const [profile,active]=useState<Profile|null>(null);
+ const restore=useCallback((mode:Mode)=>change(cur=>cur.text?cur:{...cur,mode}),[]);
+ function updateEntry(next:Entry){
+  if(next.mode!==entry.mode){try{saveMode(localStorage,next.mode)}catch{notify('Could not save the input preference.')}}
+  change(next);
+ }
+ function leave(){active(null);window.location.replace(window.location.pathname)}
  const version=useRef(0),saving=useRef(false);
  useEffect(()=>{
   let live=true;
@@ -36,11 +47,11 @@ export default function Freethink(){
   wait(true);saving.current=true;warn('');
   try{
     const next=prepare(p,plan);
-    version.current=await storePlanner(next,version.current);set(next);notify(msg);return true
+    version.current=profile?await writeProfile(profile.lookup,await seal(profile,next,version.current)):await storePlanner(next,version.current);set(next);notify(msg);return true
   }catch(e){warn((e as Error).message||'Unable to save. Please try again.');return false}
   finally{wait(false);saving.current=false}
  }
- function go(p:Page,c?:string){open(null);pageTo(p);select(c!==undefined?c:p==='Classes'||p==='Home'?'':selected);filter('All dates');window.scrollTo(0,0)}
+ function go(p:Page,c?:string){open(null);pageTo(p);select(c!==undefined?c:p==='Classes'||p==='Home'?'':selected);filter('All dates');window.scrollTo(0,0);requestAnimationFrame(()=>document.getElementById('planner')?.focus({preventScroll:true}))}
  const close=()=>{if(!saving.current)open(null)};
  const paused=plan.paused||(reduce&&!motion);
  function toggle(){moved(true);void save({...plan,paused:!paused})}
@@ -63,13 +74,14 @@ export default function Freethink(){
  const toast=error?<div className="toast error" role="alert">{error}<button aria-label="Dismiss" onClick={()=>warn('')}><X/></button></div>:message?<div className="toast" role="status"><Check/>{message}</div>:null;
  return <div className={'shell '+(!isHome?'inner ':'')+(paused?'paused':motion?'play':'')}>
  {isHome&&<Sky/>}
- <Header page={page} go={go} courses={plan.courses} open={type=>open({type})} choose={c=>go(c?'Deadlines':'Classes',c)} paused={paused} toggle={toggle}/>
- {isHome?<Home entry={entry} change={change} busy={busy} start={e=>{
+ <a className="skip" href="#planner" onClick={e=>{e.preventDefault();document.getElementById('planner')?.focus()}}>Skip to planner</a>
+ <Header disabled={!ready||busy} logged={!!profile} page={page} go={go} courses={plan.courses} open={type=>open({type})} choose={c=>go(c?'Deadlines':'Classes',c)} paused={paused} toggle={toggle}/>
+ {isHome?<Home key={profile?.lookup||'original'} entry={entry} change={updateEntry} busy={busy} start={e=>{
  const name=e.text.split('\n').slice(0,5).join(' ').toLowerCase();
  const c=plan.courses.find(c=>name.includes(c.name.toLowerCase()));
  open({type:'import',entry:e,course:c?.id||(e.mode==='Study material'&&plan.courses.length===1?plan.courses[0].id:'')})
  }}/>:
- <main className="workspace">
+ <main id="planner" tabIndex={-1} className="workspace">
  <div className="between heading wrap"><h1>{page}</h1><div className="actions wrap">
  {page!=='Classes'&&plan.courses.length>0&&<select aria-label="Filter by class" className="compact" value={selected} onChange={e=>select(e.target.value)}><Options courses={plan.courses}/></select>}
  {page==='Deadlines'&&<button className="pill dark" onClick={deadline}><Plus/>Add deadline</button>}
@@ -87,7 +99,7 @@ export default function Freethink(){
  <button className="text-button" onClick={()=>study?add(true,c.id):go('Study guides',c.id)}>{study?'Add material':'Study'}</button></div></section>})}</div>:
  study&&current?<Guide key={current.id} course={current} items={list} add={()=>add(true,current.id)} edit={m=>add(true,current.id,m)} remove={async m=>{await save({...plan,courses:plan.courses.map(c=>c.id===selected?{...c,materials:c.materials.filter(t=>t.id!==m.id)}:c)},'Material deleted')}}/>:
  page==='Deadlines'?<>
- <div className="between wrap filters"><div className="tabs">{groups.map(g=><button className={group===g?'active':''} key={g} onClick={()=>filter(g)}>{g}</button>)}</div>
+ <div className="between wrap filters"><div className="tabs">{groups.map(g=><button aria-pressed={group===g} className={group===g?'active':''} key={g} onClick={()=>filter(g)}>{g}</button>)}</div>
  <button className="text-button" onClick={()=>add(false)}><FilePlus2/>Import syllabus</button></div>
  {displayed.length?<div className="sheet rows">{displayed.map(d=><div className="entry" key={d.id}>
  <button className={'tick '+(d.done?'checked':'')} disabled={busy} aria-label={(d.done?'Reopen ':'Complete ')+d.title} onClick={()=>save({...plan,items:plan.items.map(item=>item===d?{...item,done:!item.done}:item)},d.done?'Deadline reopened':'Marked as done')}>{d.done&&<Check/>}</button>
@@ -107,8 +119,10 @@ export default function Freethink(){
  })}
  </>}
  </main>}
- {panel&&(panel.type==='import'||panel.type==='add')&&<Import {...props} adding={panel.type==='add'} entry={panel.type==='import'?panel.entry:fresh} material={panel.type==='import'?panel.material:undefined} selected={panel.type==='import'?panel.course:''} finish={(id,study)=>{if(isHome&&panel.type==='import')change(fresh);go(study?'Study guides':'Deadlines',id)}}/>}
- {panel?.type==='settings'&&<Settings {...props} plan={{...plan,paused}} save={async(p,m)=>{moved(true);return save(p,m)}}/>}
+ <Policies restore={restore} mode={entry.mode} notify={notify}/>
+ {(panel?.type==='login'||panel?.type==='signup')&&<Account current={profile} plan={plan} initial={panel.type==='signup'} close={close} enter={(p,data,v)=>{active(p);version.current=v;set(data);change({...fresh,mode:entry.mode});go('Home');notify('Logged in to Freethink')}} leave={leave} remove={async()=>{if(profile){await deleteProfile(profile.lookup,version.current,profile.salt);leave()}}}/>}
+ {panel&&(panel.type==='import'||panel.type==='add')&&<Import {...props} adding={panel.type==='add'} entry={panel.type==='import'?panel.entry:fresh} material={panel.type==='import'?panel.material:undefined} selected={panel.type==='import'?panel.course:''} finish={(id,study)=>{if(panel.type==='import')change({...fresh,mode:entry.mode});go(study?'Study guides':'Deadlines',id)}}/>}
+ {panel?.type==='settings'&&<Settings {...props} cleared={()=>{change(fresh);go('Home')}} plan={{...plan,paused}} save={async(p,m)=>{moved(true);return save(p,m)}}/>}
  {panel?.type==='calendar'&&<ExportCalendar {...props} add={deadline}/>}
  {panel?.type==='class'&&<EditClass {...props} course={panel.course} removed={()=>go('Classes','')}/>}
  {(panel?.type==='edit'||panel?.type==='new')&&<EditDeadline {...props} item={panel.d} fresh={panel.type==='new'}/>}

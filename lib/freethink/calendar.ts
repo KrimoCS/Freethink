@@ -18,7 +18,7 @@ function fold(v:string){
  for(const ch of v){const size=encode.encode(ch).length;if(count+size>75){result+='\r\n ';count=1}result+=ch;count+=size}
  return result
 }
-export function calendar(plan:Planner,items:Deadline[],alarm=true){
+export function calendar(plan:Planner,items:Deadline[],alarm=true,includeDetails=false){
  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Freethink//Semester Planner//EN','CALSCALE:GREGORIAN','X-WR-CALNAME:Freethink'];
  const now=stamp(new Date());
  for(const item of items){
@@ -32,7 +32,7 @@ export function calendar(plan:Planner,items:Deadline[],alarm=true){
   }else{
    lines.push('DTSTART;VALUE=DATE:'+item.date.replace(/-/g,''),'DTEND;VALUE=DATE:'+new Date(Date.parse(item.through||item.date)+864e5*(item.timing==='week'?7:1)).toISOString().slice(0,10).replace(/-/g,''))
   }
-  lines.push('DESCRIPTION:'+escaped([name,item.kind,item.details].filter(Boolean).join('\n')),'TRANSP:TRANSPARENT');
+  lines.push('DESCRIPTION:'+escaped([name,item.kind,includeDetails&&item.details].filter(Boolean).join('\n')),'TRANSP:TRANSPARENT');
   if(item.timing==='tentative'||item.timing==='conflict')lines.push('STATUS:TENTATIVE');
   if(alarm&&item.kind!=='Reading'&&item.kind!=='Course')lines.push('BEGIN:VALARM','TRIGGER:-P1D','ACTION:DISPLAY','DESCRIPTION:'+escaped(flag+item.title+' · '+name),'END:VALARM');
   lines.push('END:VEVENT')

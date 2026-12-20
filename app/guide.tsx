@@ -10,7 +10,7 @@ function Flashcards({list}:{list:Card[]}){
  function step(d:number){flip(false);set((n+d+list.length)%list.length)}
  return <div className="deck">
  <div className="between"><span>{n+1} of {list.length}</span><span>{reveal?'Answer':'Question'}</span></div>
- <button className="flash" onClick={()=>flip(!reveal)} aria-label={reveal?'Show question':'Reveal answer'}>
+ <button className="flash" onClick={()=>flip(!reveal)} aria-live="polite">
  <b>{reveal?card.a:card.q}</b><small>{reveal?'Show question':'Reveal answer'}</small></button>
  <div className="between"><button className="pill" onClick={()=>step(-1)}>Previous</button><button className="dark pill" onClick={()=>step(1)}>Next card</button></div>
  </div>
@@ -34,7 +34,7 @@ export function Guide({course,items,add,edit,remove}:{course:Course;items:Deadli
  </div></div>
  <div className="sheet">
  <div className="between wrap noPrint">
- <div className="tabs">{['Guide','Flashcards','Materials'].map(t=><button key={t} className={show===t?'active':''} onClick={()=>tab(t)}>{t}</button>)}</div>
+ <div className="tabs">{['Guide','Flashcards','Materials'].map(t=><button key={t} aria-pressed={show===t} className={show===t?'active':''} onClick={()=>tab(t)}>{t}</button>)}</div>
  {show!=='Materials'&&course.materials.length>1&&<select aria-label="Source material" className="compact" value={selected?.id||''} onChange={e=>set(e.target.value)}><option value="">All material</option>{course.materials.map(m=><option key={m.id} value={m.id}>{m.title}</option>)}</select>}
  </div>
  {show==='Materials'?course.materials.length?course.materials.map(m=><div key={m.id} className="entry"><FileText/><div className="grow"><h3>{m.title}</h3><p className="sub">{m.text.split(/\s+/).length} words</p></div>{deleting===m.id?<><button className="pill" onClick={()=>ask('')}>Keep</button><button className="pill danger" onClick={async()=>{await remove(m);if(source===m.id)set('');ask('')}}>Delete</button></>:<><button className="icon" aria-label={'Edit '+m.title} onClick={()=>edit(m)}><PenLine/></button><button className="icon dangerIcon" aria-label={'Delete '+m.title} onClick={()=>ask(m.id)}><Trash2/></button></>}</div>):<Blank title="Add your first source" desc="Paste class notes or upload a document." label="Add material" action={add}/>:

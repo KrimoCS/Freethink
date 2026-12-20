@@ -1,7 +1,7 @@
 'use client';
 import {useState,type ReactNode} from 'react';
 import {CalendarDays,Copy,Download,Trash2,Check} from 'lucide-react';
-import {type Course,type Deadline,type Kind,saveFile,showDate,calendarEligible} from '../lib/freethink/model';
+import {type Course,type Deadline,type Kind,empty,saveFile,showDate,calendarEligible} from '../lib/freethink/model';
 import {calendar} from '../lib/freethink/calendar';
 import {starter} from '../lib/freethink/study';
 import {Dialog} from './ui';
@@ -45,7 +45,9 @@ export function EditDeadline({plan,save,close,busy,item,fresh}:DialogProps & {it
  <Actions busy={busy} close={close} submit={fresh?'Add deadline':'Save changes'} remove={fresh?undefined:async()=>{if(await save({...plan,items:plan.items.filter(it=>it.id!==d.id)},'Deadline deleted'))close()}}/>
  </form></Dialog>
 }
-export function Settings({plan,save,busy,close}:DialogProps){
+export function Settings({plan,save,busy,close,cleared}:DialogProps & {cleared:()=>void}){
+ const [reset,confirmReset]=useState(false);
+ async function clearPlanner(){if(await save({...empty,acceptance:plan.acceptance},'Planner cleared'))cleared()}
  const [timezone,zone]=useState(plan.timezone),[paused,pause]=useState(plan.paused);
  const zones=Array.from(new Set([plan.timezone,'America/New_York','America/Chicago','America/Denver','America/Los_Angeles','UTC',...((Intl as any).supportedValuesOf?.('timeZone')||[])])) as string[];
  return <Dialog title="Planner settings" close={close}><form onSubmit={async e=>{e.preventDefault();if(await save({...plan,timezone,paused},'Settings saved'))close()}}>
@@ -53,19 +55,27 @@ export function Settings({plan,save,busy,close}:DialogProps){
  <label>Class time zone<select value={timezone} onChange={e=>zone(e.target.value)}>{zones.map(s=><option value={s} key={s}>{s.replace(/_/g,' ')}</option>)}</select></label>
  <p>Deadline times stay as entered. This time zone is used for draft release dates and calendar exports.</p>
  <label className="line"><input type="checkbox" checked={paused} onChange={e=>pause(e.target.checked)}/>Pause background animation</label>
- </div><Actions submit="Save settings" close={close} busy={busy}/></form></Dialog>
+ <hr/><h3>Planner data</h3>
+ <small>Downloads include your notes and drafts as plain text. Keep them private.</small>
+ {reset?<><p className="warn" role="alert">Permanently remove all classes, materials, drafts and settings from this planner? This won’t affect other profiles or exported files.</p>
+ <div className="actions wrap"><button type="button" className="pill" onClick={()=>confirmReset(false)}>Keep data</button><button type="button" disabled={busy} className="pill danger" onClick={clearPlanner}>Clear permanently</button></div></>:<div className="actions wrap">
+ <button type="button" className="pill" onClick={()=>saveFile(JSON.stringify(plan,null,2),'Freethink-data.json','application/json')}><Download/>Download data</button>
+ <button type="button" className="text-button dangerIcon" onClick={()=>confirmReset(true)}>Clear planner</button>
+ </div>}
+ </div><Actions submit="Save settings"  close={close} busy={busy}/></form></Dialog>
 }
 export function ExportCalendar({plan,close,add}:DialogProps & {add:()=>void}){
- const [course,set]=useState(''),[weekly,weeks]=useState(false),[include,done]=useState(true),[alarm,alert]=useState(true),[error,err]=useState(''),[saved,savedFile]=useState(false);
+ const [course,set]=useState(''),[weekly,weeks]=useState(false),[details,toggleDetails]=useState(false),[include,done]=useState(true),[alarm,alert]=useState(true),[error,err]=useState(''),[saved,savedFile]=useState(false);
  const match=plan.items.filter(d=>(!course||d.course===course)&&(include||!d.done));
  const list=match.filter(d=>calendarEligible(d)||(weekly&&d.timing==='week'&&d.kind==='Reading'));
- function download(){try{saveFile(calendar(plan,list,alarm),'Freethink.ics','text/calendar');savedFile(true);err('')}catch(e){err((e as Error).message)}}
+ function download(){try{saveFile(calendar(plan,list,alarm,details),'Freethink.ics','text/calendar');savedFile(true);err('')}catch(e){err((e as Error).message)}}
  return <Dialog title="Apple Calendar" close={close}>
  <div className="fields"><p>Download one calendar file, then open it in Apple Calendar to import your deadlines. This is a one-time copy. Later changes stay in Freethink.</p>
  {plan.items.length>0?<><label>Include<select value={course} onChange={e=>{set(e.target.value);savedFile(false)}}><Options courses={plan.courses}/></select></label>
  <label className="line"><input type="checkbox" checked={include} onChange={e=>done(e.target.checked)}/>Include completed work</label>
   {match.some(d=>d.kind==='Reading'&&d.timing==='week')&&<label className="line"><input type="checkbox" checked={weekly} onChange={e=>weeks(e.target.checked)}/>Include weekly readings as week-long events</label>}
  {match.some(d=>d.timing==='undated'||d.timing==='week'||d.timing==='ongoing')&&<small>Items without a fixed date stay in the planner. Tentative and conflicting dates are labeled in the file.</small>}
+ <label className="line"><input type="checkbox" checked={details} onChange={e=>toggleDetails(e.target.checked)}/>Include assignment instructions in events</label>
  <label className="line"><input type="checkbox" checked={alarm} onChange={e=>alert(e.target.checked)}/>Remind me one day before graded deadlines</label>
  <small>Times use {plan.timezone.replace(/_/g,' ')}. Dates without a time become all-day events.</small>
  {saved&&<p className="hint">Open Freethink.ics, then choose your calendar and confirm the import. Importing the file twice can create duplicates.</p>}</>:<p className="hint">Add a deadline or import a syllabus to get started.</p>}

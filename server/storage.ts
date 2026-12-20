@@ -10,3 +10,14 @@ export async function storePlanner(data:Planner, version:number){
  if(!res.ok)throw new Error(result.error||'Couldn’t save your work. Try again.');
  return result.version as number
 }
+import type {Sealed} from './profile';
+export const hosted=true;
+async function profileRequest(input:Record<string,unknown>){
+ const res=await fetch('/api/profiles',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)});
+ const result=await res.json() as {record:Sealed|null;version:number;error?:string};
+ if(!res.ok)throw new Error(result.error||'Could not access your profile. Try again.');
+ return result
+}
+export async function readProfile(lookup:string){return (await profileRequest({action:'read',lookup})).record}
+export async function writeProfile(lookup:string,data:Sealed){return (await profileRequest({action:'write',lookup,...data})).version}
+export async function deleteProfile(lookup:string,version:number,salt:string){await profileRequest({action:'delete',lookup,version,salt})}

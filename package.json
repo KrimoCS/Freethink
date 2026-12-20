@@ -15,16 +15,16 @@
     "@tesseract.js-data/eng": "1.0.0",
     "jszip": "3.10.1",
     "lucide-react": "1.31.0",
-    "pdfjs-dist": "5.6.205",
+    "pdfjs-dist": "6.5.438",
     "react": "19.2.6",
     "react-dom": "19.2.6",
     "tesseract.js": "7.0.0",
     "tesseract.js-core": "7.0.0"
   },
   "devDependencies": {
-    "vite": "8.0.13",
-    "typescript": "5.9.3",
     "@types/react": "19.2.14",
-    "@types/react-dom": "19.2.6"
+    "@types/react-dom": "19.2.6",
+    "typescript": "5.9.3",
+    "vite": "8.4.4"
   }
 }

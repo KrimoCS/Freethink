@@ -1,5 +1,5 @@
 # Server persistence
 
-The preview uses browser storage by default. This directory also preserves the server-side validation, conflict handling and database schema from the hosted app. It deliberately omits the private site's accounts, initial course content, platform starter, and credentials.
+The preview uses browser storage. These additional modules preserve the authenticated storage implementation without private accounts, course data, platform-specific identity code, or credentials.
 
-To integrate with an authenticated server, use the migration in this folder on an empty D1 database, mount the route at `/api/workspace` with Zod 3 and a D1 binding named `DB`, and provide your server-side identity function. The identity stub denies access until connected to a verified session. Never accept a user ID directly from the browser. Replace `lib/freethink/storage.ts` with the contents of `server/storage.ts` in that build. Run the Vite preview unchanged to use local storage instead.
+For an authenticated deployment, apply initial.sql and profiles.sql in order to an empty D1 database. Mount route.ts at /api/workspace and profiles.ts at /api/profiles. Adjust imports for those paths, use Zod 4 and bind D1 as DB. Both owner functions deny access until replaced with verified server-side session identities. Never rely on a user ID supplied by the browser. Use server/storage.ts as lib/freethink/storage.ts for that build and adapt the policy disclosures for the actual service. Each password-protected profile is separate from the original planner.

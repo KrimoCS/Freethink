@@ -1,6 +1,6 @@
 'use client';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
-import {CalendarDays,Check,ChevronDown,FileText,BookOpen,Plus,Settings2,Mic,Menu,X,LoaderCircle,Pause,Play,Square} from 'lucide-react';
+import {CalendarDays,Check,ChevronDown,FileText,BookOpen,Plus,Settings2,Mic,Menu,X,LoaderCircle,CircleUserRound,Pause,Play,Square} from 'lucide-react';
 import type {Course} from '../lib/freethink/model';
 import {readFiles,formats} from '../lib/freethink/files';
 export type Page='Home'|'Classes'|'Deadlines'|'Drafts'|'Study guides';
@@ -14,16 +14,17 @@ export function Dialog({title,children,close,wide=false}:{title:string;children:
  {children}</dialog>
 }
 export const Dot=({color}:{color?:string})=><i className="dot" style={{backgroundColor:color}}/>;
-export function Header({page,go,courses,open,choose,paused,toggle}:{page:Page;go:(p:Page)=>void;courses:Course[];open:(s:'add'|'calendar'|'settings')=>void;choose:(id:string)=>void;paused:boolean;toggle:()=>void}){
+export function Header({page,go,courses,open,choose,paused,toggle,logged,disabled}:{logged:boolean;disabled:boolean;page:Page;go:(p:Page)=>void;courses:Course[];open:(s:'add'|'calendar'|'settings'|'signup'|'login')=>void;choose:(id:string)=>void;paused:boolean;toggle:()=>void}){
  const [menu,setMenu]=useState(false),[classes,setClasses]=useState(false);
  const ref=useRef<HTMLElement>(null);
  const shut=()=>{setMenu(false);setClasses(false)};
  useEffect(()=>{
    function out(e:Event){if(!ref.current?.contains(e.target as Node))shut()}
-   function esc(e:KeyboardEvent){if(e.key==='Escape')shut()}
+   function esc(e:KeyboardEvent){if(e.key==='Escape'){if(classes)ref.current?.querySelector<HTMLButtonElement>('nav .relative>button')?.focus();else if(menu)ref.current?.querySelector<HTMLButtonElement>('.mobile')?.focus();shut()}}
    document.addEventListener('pointerdown',out);document.addEventListener('keydown',esc);
    return()=>{document.removeEventListener('pointerdown',out);document.removeEventListener('keydown',esc)}
- },[]);
+ },[classes,menu]);
+ useEffect(()=>{if(menu)ref.current?.querySelector<HTMLButtonElement>('nav button')?.focus()},[menu]);
  function nav(p:Page){shut();go(p)}
  return <header ref={ref}>
  <button className="brand" onClick={()=>nav('Home')} aria-label="Freethink home"><img src="/epiphany.svg" alt=""/>Freethink</button>
@@ -43,7 +44,9 @@ export function Header({page,go,courses,open,choose,paused,toggle}:{page:Page;go
  </nav>
  <div className="tools">
  <button className="pill calendar" onClick={()=>{shut();open('calendar')}}><CalendarDays/>Apple Calendar</button>
- <button className="pill dark" onClick={()=>{shut();open('add')}}>Add class</button>
+ {logged?<><button className="pill dark" onClick={()=>{shut();open('add')}}>Add class</button><button className="icon user" aria-label="Your profile" title="Your profile" disabled={disabled} onClick={()=>{shut();open('login')}}><CircleUserRound/></button></>:<>
+ <button className="nav log" disabled={disabled} onClick={()=>{shut();open('login')}}>Log in</button>
+ <button className="pill dark" disabled={disabled} onClick={()=>{shut();open('signup')}}>Sign up</button></>}
  </div>
  </div>
  <button aria-label={menu?'Close menu':'Open menu'} className="mobile icon" aria-expanded={menu} onClick={()=>{setMenu(!menu);setClasses(false)}}>{menu?<X/>:<Menu/>}</button>
@@ -54,17 +57,19 @@ export function Sky(){return <div aria-hidden className="sky"><div className="cl
 export function Home({start,entry,change,busy}:{start:(v:Entry)=>void;entry:Entry;change:(v:Entry)=>void;busy:boolean}){
  const input=useRef<HTMLInputElement>(null),area=useRef<HTMLTextAreaElement>(null),menu=useRef<HTMLDivElement>(null);
  const [hover,setHover]=useState(false),[drop,setDrop]=useState(false),[progress,setProgress]=useState(''),[error,setError]=useState('');
- const [listening,setListening]=useState(false);
+ const [listening,setListening]=useState(false),[consent,ask]=useState(false);
+ const active=useRef(true);
  const voice=useRef<any>(null);
  const {text,mode}=entry;
  const study=mode==='Study material';
  useEffect(()=>{
+   active.current=true;
    function hide(e:Event){if(!menu.current?.contains(e.target as Node))setDrop(false)}
    document.addEventListener('pointerdown',hide);
-   return()=>{document.removeEventListener('pointerdown',hide);if(voice.current){voice.current.onresult=null;voice.current.abort()}}
+   return()=>{active.current=false;document.removeEventListener('pointerdown',hide);if(voice.current){voice.current.onresult=null;voice.current.abort()}}
  },[]);
  function dictation(){
-  if(listening){voice.current?.stop();return}
+  ask(false);if(listening){voice.current?.stop();return}
   setError('');
   const Recognizer=(window as any).SpeechRecognition||(window as any).webkitSpeechRecognition;
   if(!Recognizer){setError('Dictation is unavailable in this browser. Paste text or add a file with +.');return}
@@ -78,12 +83,12 @@ export function Home({start,entry,change,busy}:{start:(v:Entry)=>void;entry:Entr
  async function importFiles(files:File[]){
    if(!files.length||progress||busy)return;
    setError('');setProgress('Reading…');
-   try{const content=await readFiles(files,setProgress);const next={...entry,text:[text,content].filter(Boolean).join('\n\n'),name:files[0].name.replace(/\.[^.]+$/,'')}; change(next);start(next)}
+   try{const content=await readFiles(files,setProgress);const next={...entry,text:[text,content].filter(Boolean).join('\n\n'),name:files[0].name.replace(/\.[^.]+$/,'')}; if(active.current){change(next);start(next)}}
    catch(e){setError(e instanceof Error?e.message:'Couldn’t read that file. Paste the text instead.')}
    finally{setProgress('')}
  }
  function submit(){if(text.trim()&&!progress&&!busy)start(entry)}
- return <main className="welcome">
+ return <main id="planner" tabIndex={-1} className="welcome">
  <div className="center">
  <h1>{study?<>Study with <em>Freethink</em></>:<>Your semester, <em>sorted</em></>}</h1>
  <p>{study?'Turn your class notes into a study guide and flashcards.':'Turn your syllabus into deadlines, rough drafts, and study guides.'}</p>
@@ -105,10 +110,15 @@ export function Home({start,entry,change,busy}:{start:(v:Entry)=>void;entry:Entr
  {drop&&<div className="popup modeList">
  {(['Syllabus','Study material'] as const).map(m=><button key={m} onClick={()=>{change({...entry,mode:m});setDrop(false);area.current?.focus()}}>{m==='Syllabus'?<FileText/>:<BookOpen/>}{m}{m===mode&&<Check/>}</button>)}
  </div>}</div>
- {progress?<LoaderCircle className="spin"/>:text.trim()&&!listening?<button className="dark pill scan" disabled={busy} onClick={submit}>{study?'Create guide':'Scan'}</button>:<button className={'icon mic '+(listening?'active':'')} onClick={dictation} aria-label={listening?'Stop dictation':'Dictate text'} title="Dictate text">{listening?<Square/>:<Mic/>}</button>}
+ {progress?<LoaderCircle className="spin"/>:text.trim()&&!listening?<button className="dark pill scan" disabled={busy} onClick={submit}>{study?'Create guide':'Scan'}</button>:<button className={'icon mic '+(listening?'active':'')} onClick={()=>listening?dictation():ask(true)} aria-label={listening?'Stop dictation':'Dictate text'} title="Dictate text">{listening?<Square/>:<Mic/>}</button>}
  </div></section>
  {error&&<div role="alert" className="message">{error}</div>}
- </div></main>
+ </div>
+ {consent&&<Dialog title="Use your microphone?" close={()=>ask(false)}>
+ <div className="fields"><p>Your browser may send audio to its speech service for transcription. Freethink receives the text and does not store the audio. Only dictate information you’re comfortable sharing with that service.</p><p>You can stop recording at any time, or paste your text instead.</p></div>
+ <div className="dialog-actions"><button type="button" className="pill" onClick={()=>ask(false)}>Cancel</button><button type="button" className="pill dark" onClick={dictation}>Start dictation</button></div>
+ </Dialog>}
+ </main>
 }
 export function Blank({title,desc,action,label}:{title:string;desc:string;action:()=>void;label:string}){
  return <div className="blank"><img src="/epiphany.svg" width="43" height="43" alt=""/><h2>{title}</h2><p>{desc}</p><button className="dark pill" onClick={action}>{label}</button></div>

@@ -15,7 +15,8 @@ const keyFor=(v:{title:string;date:string;time:string})=>[v.title.trim().toLower
 const newRow=():Parsed=>({title:'',date:'',time:'',kind:'Assignment',checked:true,warning:'',source:'',details:''});
 export function Import({plan,save,close,busy,entry,selected,finish,material,adding=false}:DialogProps & {entry:Entry;selected:string;finish:(c:string,study:boolean)=>void;material?:Material;adding?:boolean}){
  const study=entry.mode==='Study material';
- const [source,setSource]=useState(entry.text),[label,setLabel]=useState(entry.name||'');
+ const [keepSource,keep]=useState(false);
+ const [source,setSource]=useState(entry.text),[label,setLabel]=useState(study||material?entry.name:'');
  const [course,setCourse]=useState(selected||'');
  const [name,setName]=useState(()=>entry.text&&!study?courseName(entry.text):'');
  const [color,setColor]=useState(colors[plan.courses.length%colors.length]);
@@ -40,7 +41,7 @@ export function Import({plan,save,close,busy,entry,selected,finish,material,addi
   setProgress('Reading…');
   try{
    const text=[source,await readFiles(list,setProgress)].filter(Boolean).join('\n\n');
-   setSource(text);if(!label)setLabel(list[0].name.replace(/\.[^.]+$/,''));
+   setSource(text);if(!label&&(study||material))setLabel(list[0].name.replace(/\.[^.]+$/,''));
    if(!study&&!material){
     const y=yearFromText(text,year);setYear(y);if(!name)setName(courseName(text));rescan(text,y)
    }
@@ -54,16 +55,16 @@ export function Import({plan,save,close,busy,entry,selected,finish,material,addi
   if(!course&&!name.trim()){setWarning('Enter a class name or choose an existing class.');return}
   if(study&&!source.trim()){setWarning('Add your notes or choose a file.');return}
   if(!existing&&plan.courses.some(c=>c.name.toLowerCase()===name.trim().toLowerCase())){setWarning('That class already exists. Choose it from the class list.');return}
-  const target:Course=existing||{id:id(),name:name.trim(),materials:[],color};
-  const m:Material={id:material?.id||id(),title:label.trim()||(study?'Notes '+(target.materials.filter(m=>!m.syllabus).length+1):'Syllabus'),text:source.trim(),syllabus:material?.syllabus??!study};
+  const target:Course=existing||{id:id(),name:name.trim(),materials:[],color,outlinesOnly:/don[’']t let it write your paper|do not (?:use|substitute) AI|AI is prohibited/i.test(source)};
+  const m:Material={id:material?.id||id(),title:label.trim()||(study?'Notes '+(target.materials.filter(m=>!m.syllabus).length+1):'Syllabus'),text:study||material||keepSource?source.trim():'',syllabus:material?.syllabus??!study};
   const materials=material?target.materials.map(t=>t.id===material.id?m:t):!m.text||target.materials.some(t=>t.text===m.text)?target.materials:[...target.materials,m];
   const next={...target,materials};
   const used=new Set(keys);
   const items=[];
   if(!study&&!material)for(const row of rows){
    if(!row.checked||used.has(keyFor(row)))continue;
-   if(!row.date||!row.title.trim()){setWarning('Add a title and date to each checked item, or uncheck it for now.');return}
-   used.add(keyFor(row));items.push({id:id(),title:row.title.trim(),kind:row.kind,date:row.date,time:row.time,details:row.details.trim(),done:false,course:target.id})
+   if((!row.date&&row.timing!=='undated'&&row.timing!=='ongoing')||!row.title.trim()){setWarning('Add a title and date to each checked item, or uncheck it for now.');return}
+   used.add(keyFor(row));items.push({id:id(),title:row.title.trim(),kind:row.kind,date:row.date,time:row.time,details:row.details.trim(),timing:row.timing,points:row.points,through:row.through,done:false,course:target.id})
   }
   const ok=await save({...plan,courses:existing?plan.courses.map(c=>c.id===course?next:c):[...plan.courses,next],items:[...plan.items,...items]},study||material?'Study guide updated':items.length?items.length+(items.length===1?' deadline saved':' deadlines saved'):'Class saved');
   if(ok)finish(target.id,study||!!material)
@@ -81,7 +82,10 @@ export function Import({plan,save,close,busy,entry,selected,finish,material,addi
  {!course&&<div><div className="label">Class color</div><Palette color={color} change={setColor}/></div>}
  </div>
  {(study||material)&&<label>Material title<input maxLength={220} value={label} onChange={e=>setLabel(e.target.value)} placeholder="e.g. Chapter 4 notes"/></label>}
- {review&&<button type="button" className="text-button" onClick={()=>setOriginal(!original)} aria-expanded={original}><ChevronDown/>{original?'Hide source':'Review syllabus text or change year'}</button>}
+ {(study||material)&&<small>Saving keeps the title and text in this planner. Remove personal details you don’t need.</small>}
+ {review&&<label className="line"><input type="checkbox" checked={keepSource} onChange={e=>keep(e.target.checked)}/>Also save the full syllabus text for Study</label>}
+ {review&&<small>{keepSource?'Review the text and remove any private details before saving.':'Only the class and selected items, including their instructions, will be saved.'} The original file stays on your device.</small>}
+ {review&&<button type="button" className="text-button"  onClick={()=>setOriginal(!original)} aria-expanded={original}><ChevronDown/>{original?'Hide source':'Review syllabus text or change year'}</button>}
  {original&&<>
  <label>{study?'Notes':addingClass?'Syllabus (optional)':'Syllabus text'}<textarea className="source" rows={addingClass?5:8} value={source} onChange={e=>setSource(e.target.value)} placeholder={study?'Paste lecture notes, key terms or a reading…':'Paste the syllabus or upload a file…'} /></label>
  <div className="actions wrap">
@@ -103,7 +107,7 @@ export function Import({plan,save,close,busy,entry,selected,finish,material,addi
  <input aria-label={'Include '+(r.title||'new deadline')} type="checkbox" disabled={dup} checked={r.checked&&!dup} onChange={e=>update(i,{checked:e.target.checked})}/>
  <input value={r.title} maxLength={470} placeholder="Deadline title" aria-label="Title" onChange={e=>update(i,{title:e.target.value})}/>
  <select aria-label="Type" value={r.kind} onChange={e=>update(i,{kind:e.target.value as Kind})}>{kinds.map(k=><option key={k}>{k}</option>)}</select>
- <input aria-label="Date" type="date" value={r.date} onChange={e=>update(i,{date:e.target.value,checked:true,warning:''})}/>
+ <input aria-label="Date" type="date" value={r.date} onChange={e=>update(i,{date:e.target.value,checked:true,warning:'',timing:undefined})}/>
  <input aria-label="Time" type="time" value={r.time} onChange={e=>update(i,{time:e.target.value})}/>
  <button type="button" aria-label="Remove row" className="icon" onClick={()=>setRows(rows.filter((_,n)=>n!==i))}><Trash2/></button>
  </div>

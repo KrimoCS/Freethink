@@ -1,4 +1,4 @@
-import type {Kind} from './model';
+import type {Deadline,Kind} from './model';
 const months=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
 const m='(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)';
 const datePattern=new RegExp('\\b(?:20\\d{2}[-/.]\\d{1,2}[-/.]\\d{1,2}|\\d{1,2}[/-]\\d{1,2}(?:[/-](?:20)?\\d{2})?|'+m+'\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?(?:(?:,\\s*|\\s+)(?:20\\d\\d|[2-9]\\d(?!:)))?|\\d{1,2}(?:st|nd|rd|th)?\\s+'+m+'\\.?(?:,?\\s+20\\d\\d)?)\\b','gi');
@@ -7,7 +7,7 @@ const dayName=/\b(?:sun(?:day)?|mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu
 const times=/\b(?:noon|midnight|(?:[01]?\d|2[0-3])(?::[0-5]\d\s*(?:[ap]\.?\s?m\.?)?|\s*[ap]\.?\s?m\.?))(?=\W|$)/i;
 const deliverable=/\b(quiz(?:zes)?|test|exam(?:ination)?s?|mid[- ]?term|finals?|problem\s*sets?|labs?|report|project|presentation|homework|hw|assignment|worksheet|proposal|reflection|paper|portfolio|discussion|post|essay|journal|review|readings?|draft|exercise|response|read|assessment|case study|submission|bibliography|checkpoint|research|due|submit|deadline|deliverable|write[- ]?up|milestone|pset|practice)\b/i;
 const skip=/\b(no class|class cancelled|holiday|office hours|spring break|fall break|thanksgiving|withdrawal|drop date|last day to|registration|semester begins|classes begin|first day of class|recess|university closed)\b/i;
-export type Parsed={title:string;kind:Kind;date:string;time:string;details:string;warning:string;checked:boolean;source:string};
+export type Parsed={title:string;kind:Kind;date:string;time:string;details:string;warning:string;checked:boolean;source:string;timing?:Deadline['timing'];points?:number;through?:string};
 const pad=(i:number)=>String(i).padStart(2,'0');
 function parseDate(s:string,year:number){
  let month,day,y;

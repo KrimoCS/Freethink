@@ -19,7 +19,7 @@ async function office(file:File,slides:boolean){
   const body=nodes(doc,'body')[0];
   for(const child of Array.from(body.children)){
    if(child.localName==='tbl')for(const row of nodes(child,'tr')){
-    lines.push(nodes(row,'tc').map(cell=>nodes(cell,'p').map(content).join(' ')).join(' | '))
+    lines.push(nodes(row,'tc').map(cell=>nodes(cell,'p') .map(content).filter(Boolean).join(' • ')).join(' | '))
    }else if(child.localName==='p')lines.push(content(child));
    else lines.push(nodes(child,'p').map(content).join('\n'))
   }
@@ -41,7 +41,7 @@ export async function readFiles(files:File[],update:(v:string)=>void){
   if(!worker){
     await load('/ocr/tesseract.min.js');
     const path=location.origin+'/ocr';
-    worker=await (window as any).Tesseract.createWorker('eng',1,{workerPath:path+'/worker.min.js',corePath:path+'/tesseract-core-lstm.js',langPath:path,workerBlobURL:false,gzip:false});
+    worker=await (window as any).Tesseract.createWorker('eng',1,{workerPath:path+'/worker.min.js',corePath:path+'/tesseract-core-lstm.js',langPath:path,workerBlobURL:false,cacheMethod:'none',gzip:false});
   }
   return (await worker.recognize(source)).data.text as string
  }

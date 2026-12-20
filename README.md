@@ -6,7 +6,7 @@ Freethink turns a class syllabus into a planner. Paste a schedule or import a PD
 
 Use Node.js 24 and npm. In the repository folder, run `npm ci` followed by `npm run dev`. Open the local address printed by Vite. Use `npm run build` and `npm run preview` to try the production build.
 
-This branch is a standalone version of the interface. Class data stays in local storage in the browser that saved it. Clearing that storage removes the data. No account, API key or hosting credentials are included. Document readers and fonts are bundled during setup. Optional voice input uses your browser’s dictation service.
+This branch is a standalone version of the interface. Class data stays in local storage in the browser that saved it. Clearing that storage removes the data. Optional email or phone profiles encrypt the planner on this device. These identifiers do not verify ownership. There is no email or SMS delivery or password recovery. Reloading closes the profile. No API key or hosting credentials are included. Document readers and fonts are bundled during setup. Optional voice input uses your browser’s dictation service.
 
 ## What to check
 

@@ -2,7 +2,7 @@ export type Kind='Assignment'|'Exam'|'Quiz'|'Reading'|'Course';
 export type Material={id:string; title:string; text:string; syllabus:boolean};
 export type Course={id:string;name:string;color:string;outlinesOnly?:boolean;materials:Material[]};
 export type Deadline={id:string;course:string;title:string;date:string;time:string;kind:Kind;details:string;done:boolean;points?:number;timing?:"week"|"ongoing"|"tentative"|"undated"|"conflict";through?:string;duration?:number;draft?:string;starter?:string};
-export type Planner={courses:Course[];items:Deadline[];timezone:string;paused:boolean};
+export type Planner={acceptance?:{terms:string;privacy:string;acceptedAt:string};courses:Course[];items:Deadline[];timezone:string;paused:boolean};
 export const empty:Planner={courses:[],items:[],timezone:'America/New_York',paused:false};
 export const colors=['#a451ce','#db4b9c','#6455d7','#3975dc','#5297df','#22202d'];
 export const id=()=>crypto.randomUUID();

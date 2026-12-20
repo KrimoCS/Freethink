@@ -10,3 +10,6 @@ install('@fontsource-variable/caveat/files/caveat-latin-wght-normal.woff2','font
 install('@fontsource-variable/dm-sans/files/dm-sans-latin-standard-normal.woff2','fonts/dm.woff2');
 writeFileSync('public/ocr/eng.traineddata',gunzipSync(readFileSync('node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz')));
 for(const [src,dest] of [['pdfjs-dist/LICENSE','vendor/pdf-license.txt'],['jszip/LICENSE.markdown','vendor/jszip-license.txt'],['tesseract.js/LICENSE.md','ocr/license.md'],['tesseract.js-core/LICENSE','ocr/core-license.txt'],['@fontsource-variable/dm-sans/LICENSE','fonts/dm-LICENSE.txt'],['@fontsource-variable/caveat/LICENSE','fonts/caveat-LICENSE.txt']])install(src,dest);
+for (const reader of ['tesseract.min.js','worker.min.js'])install('tesseract.js/dist/'+reader+'.LICENSE.txt','ocr/'+reader+'.LICENSE.txt');
+copy('eng-license.txt','public/ocr/eng-license.txt');
+for(const pkg of ['react','react-dom','lucide-react'])install(pkg+'/LICENSE','vendor/'+pkg+'-license.txt');

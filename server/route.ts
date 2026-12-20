@@ -1,5 +1,6 @@
 import {env} from 'cloudflare:workers';
 import {z} from 'zod';
+
 import {empty} from '../lib/freethink/model';
 export const dynamic='force-dynamic';
 const key=z.string().min(1).max(96), title=z.string().trim().min(1).max(500);
@@ -10,13 +11,13 @@ const data=z.object({
   items:z.array(z.object({id:key,course:key,title,date:date.or(z.literal('')),points:z.number().nonnegative().optional(),duration:z.number().positive().optional(),through:date.optional(),timing:z.enum(['ongoing','undated','tentative','week','conflict']).optional(),time:z.string().regex(/^(?:([01]\d|2[0-3]):[0-5]\d)?$/),kind:z.enum(['Assignment','Quiz','Exam','Reading','Course']),details:z.string(),done:z.boolean(),draft:z.string().optional(),starter:z.string().optional()}))
 }).refine(p=>p.items.every(item=>p.courses.some(c=>c.id===item.course)));
 const json=(v:unknown,status=200)=>Response.json(v,{status,headers:{'Cache-Control':'private, no-store'}});
-// Supply an authenticated server session before enabling hosted persistence.
+// Connect to a verified user session on your server before enabling persistence.
 async function owner(): Promise<string|null> { return null }
 export async function GET(){
  const user=await owner();
  if(!user)return json({error:'Please sign in to open your planner.'},401);
  const read=()=>env.DB!.prepare('SELECT version,data FROM planners WHERE user=?').bind(user).first<{version:number;data:string}>();
- let row=await read();
+ const row=await read();
  return json(row?{version:row.version,data:JSON.parse(row.data)}:{version:0,data:empty})
 }
 export async function PUT(req:Request){
