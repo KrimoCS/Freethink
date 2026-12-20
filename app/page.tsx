@@ -34,10 +34,12 @@ import {
   order,
   showDate,
   dateLabel,
+  urgency,
   timingLabel,
   addDays,
   id,
 } from "../lib/freethink/model";
+import { DeadlineProgress } from "./progress";
 import { Access } from "./access";
 import { Policies } from "./policies";
 import { saveMode, type Mode } from "../lib/freethink/consent";
@@ -290,7 +292,7 @@ function PlannerApp({ restricted }: { restricted: boolean }) {
         (paused ? "paused" : motion ? "play" : "")
       }
     >
-      {isHome && <Sky />}
+      {isHome && <Sky paused={paused} />}
       <a
         className="skip"
         href="#planner"
@@ -468,6 +470,7 @@ function PlannerApp({ restricted }: { restricted: boolean }) {
             />
           ) : page === "Deadlines" ? (
             <>
+              <DeadlineProgress items={list} today={now} />
               <div className="between wrap filters">
                 <div className="tabs">
                   {groups.map((g) => (
@@ -528,7 +531,14 @@ function PlannerApp({ restricted }: { restricted: boolean }) {
                               : "")
                           }
                         >
-                          {d.date === now && !d.timing ? "Today" : dateLabel(d)}
+                          {urgency(d, now) && (
+                            <strong
+                              className={d.date < now ? "warn" : "priority"}
+                            >
+                              {urgency(d, now)} ·{" "}
+                            </strong>
+                          )}
+                          {dateLabel(d)}
                           <span className="sub">{timingLabel(d)}</span>
                         </span>
                       </button>
@@ -600,7 +610,8 @@ function PlannerApp({ restricted }: { restricted: boolean }) {
                               {group === "Ready" ? <NotebookPen /> : <Clock3 />}
                               {title(d)}
                               <span className="due">
-                                Due {showDate(d.date, false)}
+                                {urgency(d, now) ||
+                                  "Due " + showDate(d.date, false)}
                                 <span className="sub">
                                   {group === "Ready"
                                     ? d.draft === undefined

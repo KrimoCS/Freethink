@@ -11,6 +11,7 @@ import {
   Check,
   ChevronDown,
   FileText,
+  FileUp,
   BookOpen,
   Plus,
   Settings2,
@@ -297,22 +298,7 @@ export function Header({
     </header>
   );
 }
-export function Sky() {
-  return (
-    <div aria-hidden className="sky">
-      <div className="cloud pink" />
-      <div className="cloud blue" />
-      <div className="cloud rose" />
-      <div className="cloud violet" />
-      <div className="cloud skyblue" />
-      <div className="sun" />
-      <div className="day" />
-      <div className="night" />
-      <div className="halo" />
-      <div className="grain" />
-    </div>
-  );
-}
+export { Sky } from "./atmosphere";
 export function Home({
   start,
   entry,
@@ -366,7 +352,7 @@ export function Home({
       (window as any).webkitSpeechRecognition;
     if (!Recognizer) {
       setError(
-        "Dictation is unavailable in this browser. Paste text or add a file with +.",
+        "Dictation is unavailable in this browser. Paste text or choose Upload.",
       );
       return;
     }
@@ -502,25 +488,35 @@ export function Home({
               }}
             />
             <button
-              className="upload icon"
+              className={"upload pill " + (text.trim() ? "" : "dark")}
               disabled={!!progress || busy || listening}
               title="Upload a PDF, document, image or text file"
               aria-label="Upload file"
               onClick={() => input.current?.click()}
             >
-              <Plus />
+              <FileUp />
+              <span>Upload</span>
             </button>
             <div className="spacer" role="status">
-              {progress && text && progress}
+              {progress}
             </div>
             <div className="relative" ref={menu}>
               <button
                 className="mode"
+                aria-label={mode + ", change import type"}
                 disabled={!!progress || listening}
                 aria-expanded={drop}
                 onClick={() => setDrop(!drop)}
               >
-                {mode} <ChevronDown />
+                {study ? (
+                  <>
+                    <span className="modeFull">Study material</span>
+                    <span className="modeShort">Study</span>
+                  </>
+                ) : (
+                  mode
+                )}{" "}
+                <ChevronDown />
               </button>
               {drop && (
                 <div className="popup modeList">

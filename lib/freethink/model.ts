@@ -130,3 +130,14 @@ export function timingLabel(d: Deadline) {
 }
 export const calendarEligible = (d: Deadline) =>
   !!d.date && !["ongoing", "week", "undated"].includes(d.timing || "");
+
+// Day-level reminders follow the planner's calendar. Never treat a proposed
+// date, a week, a range or a course milestone as an overdue assignment.
+export function urgency(d: Deadline, day: string) {
+  if (!day || d.done || d.timing || d.through || !d.date || d.kind === "Course")
+    return "";
+  if (d.date < day) return "Past due";
+  if (d.date === day) return "Due today";
+  if (d.date === addDays(day, 1)) return "Due tomorrow";
+  return "";
+}

@@ -548,7 +548,11 @@ export function Import({
                               <span className="warn">{r.warning} · </span>
                             )
                           )}
-                          {r.source || "Add assignment instructions"}
+                          {r.source ? (
+                            <q className="excerpt">{r.source}</q>
+                          ) : (
+                            "Add assignment instructions"
+                          )}
                         </summary>
                         <label>
                           Instructions

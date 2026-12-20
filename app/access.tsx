@@ -50,7 +50,7 @@ export function Access({
     return children(mode === "restricted");
   return (
     <div className={"shell welcomeScreen " + (paused ? "paused" : "play")}>
-      <Sky />
+      <Sky paused={paused} />
       <header>
         <span className="brand">
           <img src="/epiphany.svg" alt="" />
@@ -95,11 +95,11 @@ export function Access({
               <>
                 <label htmlFor="age">
                   <ShieldCheck />
-                  Which age group are you in?
+                  Choose your age group
                 </label>
                 <small>
-                  We use this to set privacy protections for this tab. No birth
-                  date needed.
+                  This sets your privacy options for this tab. We don’t need
+                  your birth date.
                 </small>
                 <div className="ageRow">
                   <select

@@ -29,3 +29,9 @@ The preview is intended for ages 13 and up. Teen sessions require a guardian dec
 Find the policy pages and Cookie settings in the footer. Open Data & help for deletion, request templates and license notices. Full syllabus retention requires a separate opt-in. Use Classes → Planner settings for data export. See [the privacy and accessibility review](SAFETY.md) for the implementation checklist, third-party inventory, review limitations and items still open before a public launch.
 
 Run `npm test` on Node.js 24. Tests use generated credentials, fictional identifiers and sample classes.
+
+## Interface and sharing
+
+The deadline list labels work due today, tomorrow and on past days in the planner time zone. Date ranges, weekly items and unconfirmed dates retain their original labels. The progress bar counts completed dates across the selected classes. The Study deck tracks the current card. Motion respects the system preference, with a pause control on Home. Pointer movement only affects the background on devices with a fine pointer.
+
+The share card contains only Freethink branding. Set `VITE_SITE_ORIGIN` to your public HTTPS origin at build time for absolute social preview URLs. Local builds use a relative asset. The card and the page must be accessible to any service that generates a link preview.

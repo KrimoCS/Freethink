@@ -8,6 +8,7 @@ import {
   dateLabel,
 } from "../lib/freethink/model";
 import { type Card, makeGuide } from "../lib/freethink/study";
+import { Progress } from "./progress";
 import { Blank, Dot } from "./ui";
 function Flashcards({ list }: { list: Card[] }) {
   const [i, set] = useState(0),
@@ -26,12 +27,13 @@ function Flashcards({ list }: { list: Card[] }) {
         </span>
         <span>{reveal ? "Answer" : "Question"}</span>
       </div>
+      <Progress value={n + 1} total={list.length} label="Flashcard position" />
       <button
         className="flash"
         onClick={() => flip(!reveal)}
         aria-live="polite"
       >
-        <b>{reveal ? card.a : card.q}</b>
+        <b key={n + String(reveal)}>{reveal ? card.a : card.q}</b>
         <small>{reveal ? "Show question" : "Reveal answer"}</small>
       </button>
       <div className="between">
@@ -201,7 +203,7 @@ export function Guide({
           <article>
             {!!assess.length && (
               <section>
-                <h3>Upcoming exams and quizzes</h3>
+                <h3>Exams and quizzes</h3>
                 {assess.map((d) => (
                   <p key={d.id}>
                     {d.title} · {dateLabel(d)}
@@ -226,7 +228,9 @@ export function Guide({
                 <dl>
                   {terms.map((c, i) => (
                     <div key={i}>
-                      <dt>{c.term}</dt>
+                      <dt>
+                        <mark>{c.term}</mark>
+                      </dt>
                       <dd>{c.a}</dd>
                     </div>
                   ))}
