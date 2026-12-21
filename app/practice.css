@@ -1,0 +1,158 @@
+.studyPrompt {
+  margin-bottom: 1.25rem;
+}
+.sampleCourse,
+.practiceTop,
+.practiceActions,
+.practiceTopics {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+.sampleCourse {
+  font-weight: 640;
+  letter-spacing: -0.025em;
+}
+.sampleCourse svg {
+  color: var(--focus);
+  width: 1.45rem;
+  height: 1.45rem;
+}
+.sampleCourse small {
+  margin-left: auto;
+  font-weight: 500;
+  color: var(--muted);
+  letter-spacing: normal;
+}
+.practice {
+  max-width: 42rem;
+  margin: clamp(1.5rem, 4svh, 2.75rem) auto 1.25rem;
+  overflow-wrap: anywhere;
+}
+.practice h3 {
+  font-size: clamp(1.35rem, 3.2vw, 1.9rem);
+  letter-spacing: -0.04em;
+  line-height: 1.22;
+  white-space: pre-line;
+  scroll-margin-top: 5rem;
+}
+.practice h3:focus {
+  outline: none;
+}
+.practiceStart {
+  text-align: center;
+}
+.practiceStart p {
+  margin: 0.65rem auto 0;
+  text-wrap: pretty;
+}
+.practiceStart input {
+  max-inline-size: 24rem;
+  margin-top: 1.2rem;
+}
+.practiceTopics {
+  justify-content: center;
+  margin: 1.1rem auto 1.3rem;
+  max-height: 14rem;
+  overflow-y: auto;
+  padding: 0.8rem 0.5rem 1.1rem;
+}
+.practiceTopics button.pill {
+  white-space: normal;
+  max-width: 100%;
+  padding: 0.55rem 1rem;
+  --hover-scale: 1.025;
+}
+.practiceTopics button[aria-pressed="true"] {
+  background: #f1eaff;
+  color: var(--focus);
+  border-color: #ae91ef;
+}
+.practiceStart > .dark {
+  padding-inline: 1.7rem;
+  min-height: 3rem;
+}
+.practiceStart > small {
+  display: block;
+  margin-top: 0.65rem;
+  color: var(--muted);
+}
+.practiceTop {
+  justify-content: space-between;
+  font-weight: 580;
+}
+.practice .track {
+  margin: 0.4rem 0 1.6rem;
+}
+.practice form textarea {
+  margin-top: 1.25rem;
+  display: block;
+}
+.practiceActions {
+  margin-top: 1.3rem;
+  justify-content: flex-end;
+}
+.practiceStart .practiceActions {
+  justify-content: center;
+}
+.practiceFeedback > p {
+  margin-top: 0.7rem;
+  white-space: pre-line;
+}
+.practiceSource,
+.practiceResponse {
+  margin-top: 1.1rem;
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+.practiceSource {
+  border-radius: 1rem;
+  padding: 1rem 1.25rem;
+  background: linear-gradient(115deg, #f5efff, #f3f6ff);
+}
+.practiceFeedback small {
+  display: block;
+  color: var(--muted);
+  font-weight: 550;
+  margin-bottom: 0.3rem;
+}
+.practiceSource small,
+.practiceStart .reviewList {
+  color: var(--focus);
+}
+.practiceFinish {
+  width: 2.4rem;
+  height: 2.4rem;
+  color: var(--focus);
+  margin-bottom: 0.65rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .shell:not(.paused) .practice > :is(form, .practiceStart, .practiceFeedback) {
+    animation: reveal 0.28s var(--ease) backwards;
+  }
+}
+@media (max-width: 530px) {
+  .guide .studyTabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+  .practice {
+    margin-bottom: 0.5rem;
+  }
+  .practiceTopics {
+    gap: 0.5rem;
+    margin-block: 0.65rem;
+  }
+  .practiceTopics button.pill {
+    padding-inline: 0.75rem;
+  }
+  .practiceActions .pill {
+    flex: 1;
+  }
+  .practiceTop {
+    font-size: 0.9rem;
+    gap: 0.25rem;
+  }
+}

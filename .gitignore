@@ -1,0 +1,13 @@
+node_modules/
+dist/
+public/vendor/
+public/ocr/
+public/fonts/
+*.tsbuildinfo
+.env*
+*.key
+*.pem
+*.p12
+*.pfx
+.npmrc
+.DS_Store
