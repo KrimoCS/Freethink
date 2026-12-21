@@ -25,6 +25,7 @@ import {
   Square,
 } from "lucide-react";
 import type { Course } from "../lib/freethink/model";
+import { Demo } from "./demo";
 import { readFiles, formats } from "../lib/freethink/files";
 export type Page = "Home" | "Classes" | "Deadlines" | "Drafts" | "Study guides";
 export type Mode = "Syllabus" | "Study material";
@@ -420,7 +421,7 @@ export function Home({
         </h1>
         <p>
           {study
-            ? "Turn your class notes into a study guide and flashcards."
+            ? "Turn your class notes into practice questions, a study guide and flashcards."
             : "Turn your syllabus into deadlines, rough drafts, and study guides."}
         </p>
         <section
@@ -545,7 +546,7 @@ export function Home({
                 disabled={busy}
                 onClick={submit}
               >
-                {study ? "Create guide" : "Scan"}
+                {study ? "Start studying" : "Scan"}
               </button>
             ) : restricted ? null : (
               <button
@@ -565,6 +566,7 @@ export function Home({
           </div>
         )}
       </div>
+      <Demo />
       {consent && (
         <Dialog title="Use your microphone?" close={() => ask(false)}>
           <div className="fields">

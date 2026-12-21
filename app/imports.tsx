@@ -252,7 +252,7 @@ export function Import({
         items: [...plan.items, ...items],
       },
       study || material
-        ? "Study guide updated"
+        ? "Study material saved"
         : items.length
           ? items.length +
             (items.length === 1 ? " deadline saved" : " deadlines saved")
@@ -607,7 +607,7 @@ export function Import({
               : material
                 ? "Save changes"
                 : study
-                  ? "Create guide"
+                  ? "Save material"
                   : onScan
                     ? "Scan syllabus"
                     : review && count

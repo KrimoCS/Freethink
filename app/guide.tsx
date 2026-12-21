@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { FileText, PenLine, Trash2, Printer, Plus } from "lucide-react";
 import {
   type Course,
@@ -9,6 +9,7 @@ import {
 } from "../lib/freethink/model";
 import { type Card, makeGuide } from "../lib/freethink/study";
 import { Progress } from "./progress";
+import { Practice } from "./practice";
 import { Blank, Dot } from "./ui";
 function Flashcards({ list }: { list: Card[] }) {
   const [i, set] = useState(0),
@@ -61,7 +62,6 @@ export function Guide({
   remove: (m: Material) => Promise<void>;
 }) {
   const [source, set] = useState(""),
-    [show, tab] = useState("Guide"),
     [deleting, ask] = useState("");
   const selected = course.materials.find((m) => m.id === source);
   const guide = useMemo(
@@ -69,6 +69,9 @@ export function Guide({
     [course, selected],
   );
   const { points, cards, topics } = guide;
+  const [activeTab, tab] = useState<string | null>(null);
+  const show = activeTab ?? (cards.length ? "Practice" : "Guide");
+  const practiceTab = useRef<HTMLButtonElement>(null);
   const terms = cards.filter((c) => c.term);
   const other = points.filter(
     (p) => !terms.some((t) => p.text.startsWith(t.term!)),
@@ -107,10 +110,11 @@ export function Guide({
       </div>
       <div className="sheet">
         <div className="between wrap noPrint">
-          <div className="tabs">
-            {["Guide", "Flashcards", "Materials"].map((t) => (
+          <div className="tabs studyTabs" role="group" aria-label="Study tools">
+            {["Practice", "Guide", "Flashcards", "Materials"].map((t) => (
               <button
                 key={t}
+                ref={t === "Practice" ? practiceTab : undefined}
                 aria-pressed={show === t}
                 className={show === t ? "active" : ""}
                 onClick={() => tab(t)}
@@ -135,7 +139,10 @@ export function Guide({
             </select>
           )}
         </div>
-        {show === "Materials" ? (
+        <div hidden={show !== "Practice"} className="noPrint">
+          <Practice key={selected?.id || "all"} cards={cards} add={add} />
+        </div>
+        {show === "Practice" ? null : show === "Materials" ? (
           course.materials.length ? (
             course.materials.map((m) => (
               <div key={m.id} className="entry">
@@ -256,7 +263,20 @@ export function Guide({
             )}
             {!!deck.length && (
               <section>
-                <h3>Test yourself</h3>
+                <div className="between wrap">
+                  <h3>Test yourself</h3>
+                  {!!cards.length && (
+                    <button
+                      className="pill noPrint"
+                      onClick={() => {
+                        tab("Practice");
+                        practiceTab.current?.focus();
+                      }}
+                    >
+                      Practice questions
+                    </button>
+                  )}
+                </div>
                 {deck.slice(0, 12).map((c, i) => (
                   <details key={i}>
                     <summary>{c.q}</summary>

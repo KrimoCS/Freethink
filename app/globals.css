@@ -138,7 +138,7 @@ hr {
   min-height: 100svh;
   display: flex;
   flex-direction: column;
-  --duration: 112s;
+  --duration: 90s;
 }
 /* A single plane fades the overlapping shapes. Only transforms and opacity
    change while the page is idle. Paper and grain are painted once. */

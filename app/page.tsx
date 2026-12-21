@@ -24,6 +24,7 @@ import {
   Settings,
 } from "./edit";
 import { Guide } from "./guide";
+import { SamplePractice } from "./practice";
 import {
   type Planner,
   type Deadline,
@@ -342,7 +343,7 @@ function PlannerApp({ restricted }: { restricted: boolean }) {
       ) : (
         <main id="planner" tabIndex={-1} className="workspace">
           <div className="between heading wrap">
-            <h1>{page}</h1>
+            <h1>{study ? "Study" : page}</h1>
             <div className="actions wrap">
               {page !== "Classes" && plan.courses.length > 0 && (
                 <select
@@ -376,76 +377,80 @@ function PlannerApp({ restricted }: { restricted: boolean }) {
           </div>
           {!ready ? (
             <p>{error || "Loading your planner…"}</p>
+          ) : study && !plan.courses.length ? (
+            <>
+              <p className="lead">
+                Add notes or slides to practice with your own material, or try a sample round below.
+              </p>
+              <SamplePractice add={() => add(true, "")} />
+            </>
           ) : !plan.courses.length ? (
             <Blank
-              title={
-                study
-                  ? "Create your first study guide"
-                  : page === "Drafts"
-                    ? "Start with a syllabus"
-                    : "Add your first class"
-              }
+              title={page === "Drafts" ? "Start with a syllabus" : "Add your first class"}
               desc={
-                study
-                  ? "Choose a class name and add notes, readings or slides to build a guide and flashcards."
-                  : page === "Drafts"
-                    ? "Editable rough drafts are available seven days before each assignment is due."
-                    : "Scan a syllabus to organize your deadlines, or add a class and enter dates by hand."
+                page === "Drafts"
+                  ? "Editable rough drafts are available seven days before each assignment is due."
+                  : "Scan a syllabus to organize your deadlines, or add a class and enter dates by hand."
               }
-              label={study ? "Add study material" : "Add class"}
-              action={study ? () => add(true, "") : addClass}
+              label="Add class"
+              action={addClass}
             />
           ) : page === "Classes" || (study && !current) ? (
-            <div className="classGrid">
-              {plan.courses.map((c) => {
-                const upcoming = plan.items
-                  .filter((d) => d.course === c.id && d.date >= now && !d.done)
-                  .sort(order);
-                const openClass = () =>
-                  go(study ? "Study guides" : "Deadlines", c.id);
-                return (
-                  <section className="course" key={c.id}>
-                    <div className="between">
-                      <Dot color={c.color} />
-                      <button
-                        className="icon"
-                        aria-label={"Edit " + c.name}
-                        onClick={() => open({ type: "class", course: c })}
-                      >
-                        <PenLine />
+            <>
+              {study && (
+                <p className="lead studyPrompt">Which class do you need help with most?</p>
+              )}
+              <div className="classGrid">
+                {plan.courses.map((c) => {
+                  const upcoming = plan.items
+                    .filter((d) => d.course === c.id && d.date >= now && !d.done)
+                    .sort(order);
+                  const openClass = () =>
+                    go(study ? "Study guides" : "Deadlines", c.id);
+                  return (
+                    <section className="course" key={c.id}>
+                      <div className="between">
+                        <Dot color={c.color} />
+                        <button
+                          className="icon"
+                          aria-label={"Edit " + c.name}
+                          onClick={() => open({ type: "class", course: c })}
+                        >
+                          <PenLine />
+                        </button>
+                      </div>
+                      <button className="className" onClick={openClass}>
+                        {c.name}
                       </button>
-                    </div>
-                    <button className="className" onClick={openClass}>
-                      {c.name}
-                    </button>
-                    <p>
-                      {study
-                        ? c.materials.length +
-                          (c.materials.length === 1 ? " source" : " sources")
-                        : upcoming.length +
-                          " pending · " +
-                          (upcoming[0]
-                            ? "Next " + showDate(upcoming[0].date, false)
-                            : "No upcoming dates")}
-                    </p>
-                    <div className="actions wrap">
-                      <button className="pill" onClick={openClass}>
-                        {study ? <BookOpen /> : <CalendarDays />}
-                        {study ? "Open guide" : "Deadlines"}
-                      </button>
-                      <button
-                        className="text-button"
-                        onClick={() =>
-                          study ? add(true, c.id) : go("Study guides", c.id)
-                        }
-                      >
-                        {study ? "Add material" : "Study"}
-                      </button>
-                    </div>
-                  </section>
-                );
-              })}
-            </div>
+                      <p>
+                        {study
+                          ? c.materials.length +
+                            (c.materials.length === 1 ? " source" : " sources")
+                          : upcoming.length +
+                            " pending · " +
+                            (upcoming[0]
+                              ? "Next " + showDate(upcoming[0].date, false)
+                              : "No upcoming dates")}
+                      </p>
+                      <div className="actions wrap">
+                        <button className="pill" onClick={openClass}>
+                          {study ? <BookOpen /> : <CalendarDays />}
+                          {study ? "Start studying" : "Deadlines"}
+                        </button>
+                        <button
+                          className="text-button"
+                          onClick={() =>
+                            study ? add(true, c.id) : go("Study guides", c.id)
+                          }
+                        >
+                          {study ? "Add material" : "Study"}
+                        </button>
+                      </div>
+                    </section>
+                  );
+                })}
+              </div>
+            </>
           ) : study && current ? (
             <Guide
               key={current.id}

@@ -9,6 +9,7 @@ import {
   STORAGE_KEY,
 } from "../lib/freethink/consent";
 import { Sky } from "./ui";
+import { Demo } from "./demo";
 import { Policies } from "./policies";
 
 const noop = () => {};
@@ -147,6 +148,7 @@ export function Access({
             {message && <p role="status">{message}</p>}
           </form>
         </div>
+        {mode !== "blocked" && <Demo />}
       </main>
       <Policies mode="Syllabus" restore={noop} notify={show} restricted />
     </div>
