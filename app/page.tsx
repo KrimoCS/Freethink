@@ -13,7 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { Header, Home, Sky, Blank, Dot, type Entry, type Page } from "./ui";
-import { usePointerLight } from "./atmosphere";
+import { transitionWorkspace, usePointerLight } from "./atmosphere";
 import { Import } from "./imports";
 import {
   EditClass,
@@ -185,16 +185,22 @@ function PlannerApp({ restricted }: { restricted: boolean }) {
     }
   }
   function go(p: Page, c?: string) {
-    open(null);
-    pageTo(p);
-    select(
-      c !== undefined ? c : p === "Classes" || p === "Home" ? "" : selected,
-    );
-    filter("All dates");
-    window.scrollTo(0, 0);
-    requestAnimationFrame(() =>
-      document.getElementById("planner")?.focus({ preventScroll: true }),
-    );
+    const course = c ?? (p === "Classes" || p === "Home" ? "" : selected);
+    function navigate() {
+      open(null);
+      pageTo(p);
+      select(course);
+      filter("All dates");
+      window.scrollTo(0, 0);
+      requestAnimationFrame(() =>
+        document.getElementById("planner")?.focus({ preventScroll: true }),
+      );
+    }
+    if (!panel && p !== "Home" && (p !== page || course !== selected)) {
+      transitionWorkspace(navigate);
+    } else {
+      navigate();
+    }
   }
   const close = () => {
     if (!saving.current) open(null);

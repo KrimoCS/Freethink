@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, type ChangeEvent, type FocusEvent } from "react";
 import { Eye, EyeOff, Mail, Phone, LockKeyhole } from "lucide-react";
 import { Dialog } from "./ui";
 import {
@@ -12,7 +12,28 @@ import {
 } from "../lib/freethink/profile";
 import { readProfile, writeProfile, hosted } from "../lib/freethink/storage";
 import { empty, type Planner } from "../lib/freethink/model";
-import { checkSignup, MIN_PASSWORD } from "../lib/freethink/consent";
+import {
+  checkSignup,
+  MIN_PASSWORD,
+  passwordTooShort,
+} from "../lib/freethink/consent";
+
+type Field = "username" | "password" | "confirm";
+
+function shake(input: HTMLInputElement) {
+  const box = input.closest(".password") ?? input;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduced && !input.closest(".shell.play")) return;
+  // Keep the eye button with the password input. Never remount a focused field.
+  box.animate?.(
+    [0, -5, 4, -3, 2, -1, 0].map((x) => ({
+      transform: `translateX(${x}px)`,
+      easing: "ease-in-out",
+    })),
+    350,
+  );
+}
+
 export function Account({
   current,
   initial,
@@ -42,6 +63,73 @@ export function Account({
   const [agreed, agree] = useState(false),
     [acknowledged, ack] = useState(false),
     [deleting, ask] = useState(false);
+  const [issues, setIssues] = useState<Partial<Record<Field, string>>>({});
+
+  function problem(input: HTMLInputElement) {
+    if (input.name === "username") {
+      if (input.validity.typeMismatch) return "Enter a valid email address.";
+      try {
+        identifier(input.value, phone);
+      } catch (e) {
+        return (e as Error).message;
+      }
+    } else if (input.name === "password") {
+      if (signup && passwordTooShort(input.value))
+        return `Use at least ${MIN_PASSWORD} characters.`;
+      if (!input.value) return "Enter your password.";
+    } else if (input.value !== password) {
+      return "Passwords don’t match.";
+    }
+    return "";
+  }
+
+  function validate(input: HTMLInputElement, focus = false) {
+    const message = problem(input);
+    if (!message) return true;
+    setIssues((prev) => ({ ...prev, [input.name]: message }));
+    if (focus) input.focus();
+    shake(input);
+    return false;
+  }
+
+  function leaveField({ currentTarget, relatedTarget }: FocusEvent<HTMLDivElement>) {
+    // Show/hide belongs to the password field. Submit validates separately.
+    if (currentTarget.contains(relatedTarget) || relatedTarget instanceof HTMLButtonElement)
+      return;
+    const input = currentTarget.querySelector("input");
+    if (input?.value) validate(input);
+  }
+
+  function field(name: Field, change: (value: string) => void) {
+    return {
+      name,
+      id: "auth-" + name,
+      "aria-invalid": !!issues[name],
+      "aria-describedby": issues[name] ? "error-" + name : undefined,
+      onChange({ currentTarget }: ChangeEvent<HTMLInputElement>) {
+        change(currentTarget.value);
+        alert("");
+        setIssues((prev) => {
+          const next = { ...prev };
+          delete next[name];
+          if (name === "password") delete next.confirm;
+          return next;
+        });
+      },
+    };
+  }
+
+  function label(name: Field, text: string) {
+    return (
+      <div className="authLabel">
+        <label htmlFor={"auth-" + name}>{text}</label>
+        <small className="warn" id={"error-" + name} role="alert">
+          {issues[name]}
+        </small>
+      </div>
+    );
+  }
+
   function switchTo(create: boolean, mobile: boolean) {
     method(mobile);
     register(create);
@@ -51,12 +139,18 @@ export function Account({
     pass("");
     confirm("");
     alert("");
+    setIssues({});
     reveal(false);
     if (phone !== mobile) set("");
   }
-  async function submit() {
+  async function submit(form: HTMLFormElement) {
     if (pending) return;
     alert("");
+    // Catch field errors before native validation can swallow the submit event.
+    for (const input of form.querySelectorAll<HTMLInputElement>(".authField input")) {
+      if (!validate(input, true)) return;
+    }
+    if (!form.reportValidity()) return;
     wait(true);
     try {
       const label = identifier(value, phone);
@@ -179,9 +273,10 @@ export function Account({
     >
       <form
         method="post"
+        noValidate
         onSubmit={(e) => {
           e.preventDefault();
-          void submit();
+          void submit(e.currentTarget);
         }}
       >
         <div className="fields signupFields">
@@ -211,36 +306,34 @@ export function Account({
               Phone
             </button>
           </div>
-          <label>
-            {phone ? "Phone number" : "Email address"}
+          <div className="authField" onBlur={leaveField}>
+            {label("username", phone ? "Phone number" : "Email address")}
             <input
+              {...field("username", set)}
               type={phone ? "tel" : "email"}
               autoComplete="username"
-              name="username"
               maxLength={254}
               placeholder={phone ? "+1 202 555 0144" : "you@example.com"}
               required
               value={value}
-              onChange={(e) => set(e.target.value)}
             />
-          </label>
+          </div>
           {phone && (
             <small>
               Enter a US number or include + and your country code. No texts are
               sent.
             </small>
           )}
-          <label>
-            Password
+          <div className="authField" onBlur={leaveField}>
+            {label("password", "Password")}
             <span className="password">
               <input
+                {...field("password", pass)}
                 type={show ? "text" : "password"}
                 autoComplete={signup ? "new-password" : "current-password"}
-                name="password"
                 minLength={signup ? MIN_PASSWORD : undefined}
                 value={password}
                 maxLength={512}
-                onChange={(e) => pass(e.target.value)}
                 required
                 placeholder={
                   signup
@@ -257,21 +350,20 @@ export function Account({
                 {show ? <EyeOff /> : <Eye />}
               </button>
             </span>
-          </label>
+          </div>
           {signup && (
             <>
-              <label>
-                Confirm password
+              <div className="authField" onBlur={leaveField}>
+                {label("confirm", "Confirm password")}
                 <input
+                  {...field("confirm", confirm)}
                   type={show ? "text" : "password"}
-                  name="confirm"
                   minLength={MIN_PASSWORD}
                   autoComplete="new-password"
                   required
                   value={again}
-                  onChange={(e) => confirm(e.target.value)}
                 />
-              </label>
+              </div>
               <small>
                 Use a unique password. Freethink can’t reset it or verify your
                 email or phone.

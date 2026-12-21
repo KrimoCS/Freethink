@@ -4,13 +4,16 @@ export const STORAGE_KEY = "freethink.privacy.v1";
 const lifetime = 180 * 86400000;
 export type Mode = "Syllabus" | "Study material";
 export type Choice = { optional: boolean; expires: number; mode?: Mode };
+export function passwordTooShort(password: string) {
+  return Array.from(password).length < MIN_PASSWORD;
+}
 export function checkSignup(
   password: string,
   confirm: string,
   terms: boolean,
   privacy: boolean,
 ) {
-  if (Array.from(password).length < MIN_PASSWORD)
+  if (passwordTooShort(password))
     throw Error("Choose a password with at least eight characters.");
   if (password !== confirm) throw Error("Passwords don’t match.");
   if (!terms || !privacy)

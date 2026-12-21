@@ -787,12 +787,79 @@ nav {
   }
 }
 /* Workspace, class library and study tools */
+@media screen and (min-width: 926px) {
+  :root:has(.workspace) {
+    scrollbar-gutter: stable;
+  }
+}
+:root:has(#planner) {
+  /* Only capture the content. Keep navigation live and the background still. */
+  view-transition-name: none;
+  --section-blur: 8px;
+  --section-out: 165ms;
+  --section-in: 285ms;
+  --section-delay: 76ms;
+}
 .workspace {
+  view-transition-name: planner;
   width: min(100% - 50px, 990px);
   margin: clamp(32px, 7svh, 82px) auto 96px;
 }
+@keyframes focusSection {
+  from {
+    opacity: 0;
+    filter: blur(var(--section-blur));
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(planner) {
+  /* A longer list must not stretch the previous screen. */
+  animation: none;
+}
+::view-transition-old(planner),
+::view-transition-new(planner) {
+  object-fit: none;
+  object-position: center top;
+  mix-blend-mode: normal;
+}
+::view-transition-old(planner) {
+  animation: focusSection var(--section-out) ease-in-out reverse both;
+}
+::view-transition-new(planner) {
+  animation: focusSection var(--section-in) var(--section-delay) var(--ease) both;
+}
+.classes.popup {
+  --section-blur: 4px;
+  animation: focusSection 180ms var(--ease) backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:has(#planner) {
+    --section-blur: 4px;
+    --section-out: 100ms;
+    --section-in: 175ms;
+    --section-delay: 52ms;
+  }
+  .classes.popup {
+    --section-blur: 2px;
+    animation-duration: 120ms;
+  }
+}
 .workspace h1 {
   letter-spacing: -0.055em;
+}
+/* Mark the destination for keyboard users without framing the whole page. */
+.workspace:focus-visible {
+  outline: none;
+}
+.workspace:focus-visible .heading h1 {
+  text-decoration: underline 2px var(--focus);
+  text-underline-offset: 0.16em;
 }
 .heading {
   margin-bottom: 30px;
@@ -1521,6 +1588,23 @@ dialog .toast {
 .methods button {
   flex: 1;
   justify-content: center;
+}
+.authLabel {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.5rem;
+  margin-bottom: 7px;
+}
+.authLabel .warn {
+  font-size: 0.82rem;
+  font-weight: 550;
+}
+.signupFields .authField input[aria-invalid="true"] {
+  background-color: #fff7fa;
+  border-color: #b42a60;
+  outline-color: #ac205a !important;
 }
 .password {
   position: relative;

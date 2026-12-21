@@ -1,5 +1,27 @@
 "use client";
 import { useEffect, useRef } from "react";
+import { flushSync } from "react-dom";
+
+// Commit the React update between the browser's two workspace snapshots.
+export function transitionWorkspace(update: () => void) {
+  if (document.startViewTransition) {
+    const transition = document.startViewTransition(() => flushSync(update));
+    // A second click can skip the animation without cancelling navigation.
+    void transition.ready.catch(() => {});
+    return;
+  }
+
+  // Older browsers can still bring the destination into focus on its first frame.
+  flushSync(update);
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.querySelector(".workspace")?.animate?.(
+    [
+      { opacity: 0, filter: reduced ? "blur(4px)" : "blur(8px)" },
+      { opacity: 1, filter: "blur(0)" },
+    ],
+    { duration: reduced ? 175 : 285, easing: "ease-out" },
+  );
+}
 
 // Delegate across screens and dialogs. CSS handles the lift and hover exit.
 export function usePointerLight() {
