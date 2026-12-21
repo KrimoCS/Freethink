@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { Header, Home, Sky, Blank, Dot, type Entry, type Page } from "./ui";
+import { usePointerLight } from "./atmosphere";
 import { Import } from "./imports";
 import {
   EditClass,
@@ -67,6 +68,7 @@ const groups = [
   "Done",
 ];
 export default function Freethink() {
+  usePointerLight();
   return (
     <Access>{(restricted) => <PlannerApp restricted={restricted} />}</Access>
   );

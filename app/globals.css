@@ -57,6 +57,14 @@ textarea {
   font: inherit;
   letter-spacing: inherit;
 }
+button,
+a.nav {
+  transition:
+    background-color 0.18s,
+    box-shadow 0.2s var(--ease),
+    transform 0.2s var(--ease),
+    color 0.18s;
+}
 button {
   display: inline-flex;
   gap: 8px;
@@ -69,11 +77,6 @@ button {
   background: none;
   font-size: 0.91rem;
   font-weight: 550;
-  transition:
-    background-color 0.18s,
-    box-shadow 0.18s,
-    transform 0.18s,
-    color 0.18s;
 }
 button:disabled {
   opacity: 0.5;
@@ -1148,7 +1151,8 @@ article summary {
   min-height: 240px;
   margin: 12px 0 20px;
   width: 100%;
-  background: linear-gradient(130deg, #e2eaff, #ffe7f7 45%, #e4dcff);
+  --card-fill: linear-gradient(130deg, #e2eaff, #ffe7f7 45%, #e4dcff);
+  background: var(--card-fill);
   gap: 22px;
 }
 .flash b {
@@ -2471,6 +2475,64 @@ dd,
   }
   .fields .tabs {
     border-radius: 0.92rem;
+  }
+}
+@media screen and (hover: hover) and (pointer: fine) {
+  /* Expand the white surface without shifting the caret or the toolbar. */
+  .composer:hover:not(.hover, :has(textarea:disabled)) {
+    box-shadow:
+      0 -2px 0 4px white,
+      0 -2px 0 6px rgb(255 255 255 / 0.5),
+      0 32px 68px -18px rgb(83 32 156 / 0.36),
+      0 9px 24px -7px rgb(77 34 130 / 0.18);
+  }
+  .composer:hover:not(.hover, :has(textarea:disabled, button:hover, .popup:hover)),
+  textarea.source:enabled:hover:not(:focus) {
+    background-image: radial-gradient(
+      210px circle at var(--light-at, center),
+      rgb(163 126 255 / 0.16),
+      transparent
+    );
+  }
+  textarea.source {
+    transition: box-shadow 0.2s var(--ease), border-color 0.2s;
+  }
+  textarea.source:enabled:hover:not(:focus) {
+    border-color: #a08bc9;
+    box-shadow: 0 7px 20px -6px rgb(72 36 127 / 0.25);
+  }
+  :is(button:enabled, a.nav):hover:not(:active) {
+    background-image:
+      radial-gradient(
+        90px circle at var(--light-at, center),
+        var(--light-color, rgb(142 99 238 / 0.13)),
+        transparent
+      ),
+      var(--card-fill, none);
+  }
+  .dark, .danger, .tick.checked {
+    --light-color: rgb(255 255 255 / 0.15);
+  }
+  :where(.brand, .text-button, .className, .rowMain) {
+    border-radius: 0.65rem;
+  }
+  :is(.pill, .mode, .nav, .icon, .motion, .tick, .flash, .palette button, .tabs button):hover:not(:disabled, :active) {
+    box-shadow:
+      0 0 0 2px rgb(255 255 255 / 0.55),
+      0 9px 18px -5px rgb(62 28 119 / 0.34),
+      0 2px 5px rgb(50 30 91 / 0.09);
+  }
+}
+@media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  /* Scaling from the bottom keeps the original hit area under the pointer. */
+  button, a.nav {
+    transform-origin: center bottom;
+  }
+  :is(.rowMain, .className, .flash, .popup button, .tabs button, .brand) {
+    --hover-scale: 1.015;
+  }
+  .shell:not(.paused) :is(button:enabled, a.nav):hover:not(:active) {
+    transform: scale(var(--hover-scale, 1.055));
   }
 }
 @keyframes reveal {

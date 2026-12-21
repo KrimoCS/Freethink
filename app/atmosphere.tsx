@@ -1,6 +1,39 @@
 "use client";
 import { useEffect, useRef } from "react";
 
+// Delegate across screens and dialogs. CSS handles the lift and hover exit.
+export function usePointerLight() {
+  useEffect(() => {
+    const fine = matchMedia("(hover: hover) and (pointer: fine)");
+    let frame = 0;
+    function move(e: PointerEvent) {
+      if (
+        !fine.matches ||
+        e.pointerType !== "mouse" ||
+        !(e.target instanceof Element)
+      )
+        return;
+      cancelAnimationFrame(frame);
+      const surface = e.target.closest<HTMLElement>(
+        "button, a.nav, .composer, textarea.source",
+      );
+      if (!surface || surface.matches(":disabled, .palette button")) return;
+      frame = requestAnimationFrame(() => {
+        const { left, top, width, height } = surface.getBoundingClientRect();
+        if (!width || !height) return;
+        const x = Math.round(((e.clientX - left) / width) * 100);
+        const y = Math.round(((e.clientY - top) / height) * 100);
+        surface.style.setProperty("--light-at", `${x}% ${y}%`);
+      });
+    }
+    document.addEventListener("pointermove", move, { passive: true });
+    return () => {
+      document.removeEventListener("pointermove", move);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+}
+
 // Keep the moving plane separate from text, controls and their focus rings.
 export function Sky({ paused }: { paused: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
