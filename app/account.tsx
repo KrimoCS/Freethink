@@ -5,6 +5,7 @@ import { Dialog } from "./ui";
 import type { MenuAnchor } from "./atmosphere";
 import {
   identifier,
+  newProfilePlanner,
   profileId,
   profileKey,
   seal,
@@ -12,7 +13,7 @@ import {
   type Profile,
 } from "../lib/freethink/profile";
 import { readProfile, writeProfile, hosted } from "../lib/freethink/storage";
-import { empty, type Planner } from "../lib/freethink/model";
+import type { Planner } from "../lib/freethink/model";
 import {
   checkSignup,
   MIN_PASSWORD,
@@ -160,12 +161,7 @@ export function Account({
       if (signup) {
         const acceptance = checkSignup(password, again, agreed, acknowledged);
         const account = await profileKey(label, password);
-        const data = {
-          ...(copy
-            ? plan
-            : { ...empty, paused: plan.paused, timezone: plan.timezone }),
-          acceptance,
-        };
+        const data = newProfilePlanner(plan, copy, acceptance);
         const v = await writeProfile(
           account.lookup,
           await seal(account, data, 0),

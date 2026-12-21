@@ -54,6 +54,7 @@ import {
   writeProfile,
 } from "../lib/freethink/storage";
 import { prepare } from "../lib/freethink/study";
+import { plannerRoute } from "../lib/freethink/navigation";
 type Panel =
   | { type: "add" | "calendar" | "settings" | "signup" | "login"; anchor?: MenuAnchor }
   | { type: "import"; entry: Entry; course: string; material?: Material }
@@ -70,15 +71,26 @@ const groups = [
 ];
 export default function Freethink() {
   usePointerLight();
+  const page = plannerRoute(window.location);
+  // Static hosts may serve index.html for unknown paths. Never open a planner there.
+  if (!page)
+    return (
+      <main>
+        <h1>Page not found</h1>
+        <a href="/">Return to Freethink</a>
+      </main>
+    );
   return (
-    <Access>{(restricted) => <PlannerApp restricted={restricted} />}</Access>
+    <Access>
+      {(restricted) => <PlannerApp restricted={restricted} initialPage={page} />}
+    </Access>
   );
 }
-function PlannerApp({ restricted }: { restricted: boolean }) {
+function PlannerApp({ restricted, initialPage }: { restricted: boolean; initialPage: Page }) {
   const [plan, set] = useState<Planner>(empty),
     [busy, wait] = useState(false),
     [ready, loaded] = useState(false);
-  const [page, pageTo] = useState<Page>("Home"),
+  const [page, pageTo] = useState<Page>(initialPage),
     [selected, select] = useState(""),
     [group, filter] = useState("All dates");
   const [panel, open] = useState<Panel | null>(null),
@@ -111,8 +123,6 @@ function PlannerApp({ restricted }: { restricted: boolean }) {
     saving = useRef(false);
   useEffect(() => {
     let live = true;
-    if (new URLSearchParams(window.location.search).get("view") === "deadlines")
-      pageTo("Deadlines");
     reduced(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
     getPlanner()
       .then(({ data, version: v }) => {

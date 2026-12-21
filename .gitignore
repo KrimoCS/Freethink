@@ -5,4 +5,9 @@ public/ocr/
 public/fonts/
 *.tsbuildinfo
 .env*
+*.key
+*.pem
+*.p12
+*.pfx
+.npmrc
 .DS_Store

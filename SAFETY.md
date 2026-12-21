@@ -35,9 +35,18 @@ Reviewed December 19, 2026. This describes the preview and the decisions still n
 - The public branch uses local storage by default. Clearing site data destroys the local copy. The server adapters deny access until wired to an authenticated session. An alias and password are not a replacement for a public identity service.
 - The package audits reported zero known vulnerabilities on the reviewed lockfiles after updates, including PDF.js 6.5.438 and Vite 8.4.4. The audit covers registry advisories for those dependency trees. It does not test hosting infrastructure, the browser’s speech provider or unknown vulnerabilities.
 
+## Security boundaries
+
+- The original planner is available to anyone with access to the same browser profile. Optional encrypted profiles use email or phone aliases. There is no administrator role, admin page or role selection at sign-up. Copying classes into a new profile leaves the original planner in place.
+- Links can open Home or Deadlines. They cannot choose a planner, owner or role. Unknown paths return 404 in Vite. If a host rewrites every path to the app, the client shows a missing-page message before opening any planner. Configure the host to return 404 for unknown paths.
+- The optional [storage adapters](server/README.md) require a verified server session and scope queries to that owner. They are disabled in this build. Follow [OWASP's authorization guidance](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html) and repeat isolation checks with real session enforcement before enabling hosted storage.
+- Study and draft generation use local rules. Instructions inside documents are course text. There is no model API or tool execution to test. Reassess untrusted document handling, model permissions and output validation before connecting an AI provider.
+- Client environment injection is disabled. Only the public HTTPS origin for the share card is used at build time. Keep secrets out of client code, public files and browser storage. See [Vite's environment guidance](https://vite.dev/guide/env-and-mode.html). The asset check rejects common private file names and links. It cannot detect every hardcoded secret.
+- The production build includes a content security policy for local scripts, workers, fonts and document readers. Apply the generated `dist/_headers` on the host or configure equivalent HTTP response headers. Verify the deployed responses over HTTPS. The [HTML fallback has limited coverage](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP), including no protection against other sites embedding the page.
+
 ## Release checks
 
-Run `npm ci`, `npm audit`, `npm test`, `npx tsc --noEmit` and `npm run build`. Check all three age branches, mobile and keyboard access, dialog focus, optional storage refusal, revocation, deletion and PDF files. Use synthetic records. Repeat after dependency changes.
+Run `npm ci`, `npm audit`, `npm test`, `npx tsc --noEmit`, `npm run build` and `npm run test:preview`. The preview check rebuilds the site with a synthetic key, verifies rendered text and checks routes and headers over loopback. Check all three age branches, mobile and keyboard access, dialog focus, optional storage refusal, revocation, deletion and PDF files. Use synthetic records. Repeat after dependency changes.
 
 Before opening access in each market, have qualified counsel review age assurance, the basis for each use of data, parental authorization, consumer terms, local disclosures, cross-border processing, provider contracts and retention schedules. Establish an operator contact, a process to verify and respond to requests, incident handling and a route for guardian concerns. Review educational privacy obligations before school deployments. Keep student data and credentials out of source control.
 

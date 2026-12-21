@@ -24,6 +24,10 @@ function b64(data: Uint8Array) {
   return btoa(s);
 }
 export function identifier(value: string, phone: boolean) {
+  if (value.length > 254 || /[\x00-\x1f\x7f]/.test(value))
+    throw new Error(
+      phone ? "Enter a valid phone number." : "Enter a valid email address.",
+    );
   if (phone) {
     if (!/^\+?[0-9\s().-]+$/.test(value.trim()))
       throw new Error("Enter a phone number with a country code.");
@@ -39,9 +43,33 @@ export function identifier(value: string, phone: boolean) {
       throw new Error("Enter a US number or include + and your country code.");
     return "+" + code;
   }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim()) || value.length > 254)
+  // Validate independently of the browser's email input, before deriving a lookup.
+  const email = value.trim();
+  const [local, domain, extra] = email.split("@");
+  if (
+    extra !== undefined ||
+    !/^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+$/.test(local) ||
+    !domain?.includes(".") ||
+    !domain.split(".").every((part) =>
+      /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$/.test(part),
+    )
+  )
     throw new Error("Enter a valid email address.");
-  return value.trim().toLowerCase();
+  return email.toLowerCase();
+}
+// Copy only planner fields. Browser data must never supply account attributes.
+export function newProfilePlanner(
+  plan: Planner,
+  copy: boolean,
+  acceptance: NonNullable<Planner["acceptance"]>,
+): Planner {
+  return {
+    courses: copy ? plan.courses : [],
+    items: copy ? plan.items : [],
+    timezone: plan.timezone,
+    paused: plan.paused,
+    acceptance,
+  };
 }
 export async function profileId(label: string) {
   if (!crypto.subtle)

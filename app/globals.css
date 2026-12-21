@@ -2596,15 +2596,40 @@ dd,
   }
 }
 @media screen and (hover: hover) and (pointer: fine) {
-  /* Expand the white surface without shifting the caret or the toolbar. */
-  .composer:hover:not(.hover, :has(textarea:disabled)) {
-    box-shadow:
-      0 -2px 0 4px white,
-      0 -2px 0 6px rgb(255 255 255 / 0.5),
-      0 32px 68px -18px rgb(83 32 156 / 0.36),
-      0 9px 24px -7px rgb(77 34 130 / 0.18);
+  /* Animate the surface behind the caret and toolbar, keeping their hit areas still. */
+  .composer {
+    position: relative;
+    z-index: 1;
   }
-  .composer:hover:not(.hover, :has(textarea:disabled, button:hover, .popup:hover)),
+  .composer::before,
+  .composer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.28s ease;
+  }
+  .composer::before {
+    background: white;
+    box-shadow:
+      0 -2px 0 6px white,
+      0 -2px 0 9px rgb(255 255 255 / 0.52),
+      0 32px 64px -14px rgb(83 32 156 / 0.32),
+      0 10px 24px -6px rgb(77 34 130 / 0.18);
+    --surface-transition: opacity 0.28s ease, transform 0.4s var(--ease);
+    transition: var(--surface-transition);
+  }
+  .shell:not(.paused) .composer:hover:not(.hover, :has(textarea:disabled))::before {
+    transform: translateY(-2px) scale(1.012, 1.025);
+  }
+  .composer:hover:not(.hover, :has(textarea:disabled))::before,
+  .composer:hover:not(.hover, :has(textarea:disabled, button:hover, .popup:hover))::after {
+    opacity: 1;
+  }
+  .composer::after,
   textarea.source:enabled:hover:not(:focus) {
     background-image: radial-gradient(
       210px circle at var(--light-at, center),
@@ -2642,6 +2667,10 @@ dd,
   }
 }
 @media screen and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .bar .upload {
+    --hover-scale: 1.07;
+    transition-duration: 0.18s, 0.28s, 0.32s, 0.18s;
+  }
   /* Scaling from the bottom keeps the original hit area under the pointer. */
   button, a.nav {
     transform-origin: center bottom;
@@ -2697,6 +2726,14 @@ dd,
   *:after {
     transition: none !important;
     scroll-behavior: auto !important;
+  }
+  /* Only fade the highlight when movement is reduced. */
+  .composer::before,
+  .composer::after {
+    transition: opacity 0.2s ease !important;
+  }
+  .shell.play .composer::before {
+    transition: var(--surface-transition) !important;
   }
   .spin {
     animation: none;

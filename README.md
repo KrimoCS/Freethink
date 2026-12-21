@@ -28,7 +28,7 @@ The preview is intended for ages 13 and up. Teen sessions require a guardian dec
 
 Find the policy pages and Cookie settings in the footer. Open Data & help for deletion, request templates and license notices. Full syllabus retention requires a separate opt-in. Use Classes → Planner settings for data export. See [the privacy and accessibility review](SAFETY.md) for the implementation checklist, third-party inventory, review limitations and items still open before a public launch.
 
-Run `npm test` on Node.js 24. Tests use generated credentials, fictional identifiers and sample classes.
+Run `npm test` on Node.js 24. Tests use generated credentials, fictional identifiers and sample classes. Run `npm run test:preview` for production build checks covering escaped labels, client configuration, public routes and security headers. See the [security boundaries and release checks](SAFETY.md#security-boundaries) before hosting.
 
 ## Interface and sharing
 

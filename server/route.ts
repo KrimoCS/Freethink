@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { z } from "zod";
 
 import { empty } from "../lib/freethink/model";
+import { json, owner, storageRequest } from "./policy";
 export const dynamic = "force-dynamic";
 const key = z.string().min(1).max(96),
   title = z.string().trim().min(1).max(500);
@@ -13,7 +14,14 @@ const date = z
       Number.isFinite(Date.parse(s)) && new Date(s).toISOString().startsWith(s),
   );
 const data = z
-  .object({
+  .strictObject({
+    acceptance: z
+      .strictObject({
+        terms: date,
+        privacy: date,
+        acceptedAt: z.iso.datetime(),
+      })
+      .optional(),
     paused: z.boolean(),
     timezone: z.string().refine((s) => {
       try {
@@ -24,18 +32,23 @@ const data = z
       }
     }),
     courses: z.array(
-      z.object({
+      z.strictObject({
         id: key,
         name: title,
         outlinesOnly: z.boolean().optional(),
         color: z.string().regex(/^#[\da-fA-F]{6}$/),
         materials: z.array(
-          z.object({ id: key, title, text: z.string(), syllabus: z.boolean() }),
+          z.strictObject({
+            id: key,
+            title,
+            text: z.string(),
+            syllabus: z.boolean(),
+          }),
         ),
       }),
     ),
     items: z.array(
-      z.object({
+      z.strictObject({
         id: key,
         course: key,
         title,
@@ -55,22 +68,14 @@ const data = z
       }),
     ),
   })
-  .refine((p) =>
-    p.items.every((item) => p.courses.some((c) => c.id === item.course)),
-  );
-const json = (v: unknown, status = 200) =>
-  Response.json(v, {
-    status,
-    headers: { "Cache-Control": "private, no-store" },
+  .refine((p) => {
+    const courses = new Set(p.courses.map((course) => course.id));
+    return p.items.every((item) => courses.has(item.course));
   });
-// Connect to a verified user session on your server before enabling persistence.
-async function owner(): Promise<string | null> {
-  return null;
-}
-export async function GET() {
-  const user = await owner();
-  if (!user)
-    return json({ error: "Please sign in to open your planner." }, 401);
+export async function GET(req: Request) {
+  const access = await storageRequest(req, "GET", await owner());
+  if (access instanceof Response) return access;
+  const { user } = access;
   const read = () =>
     env
       .DB!.prepare("SELECT version,data FROM planners WHERE user=?")
@@ -84,16 +89,12 @@ export async function GET() {
   );
 }
 export async function PUT(req: Request) {
-  const user = await owner();
-  if (!user) return json({ error: "Please sign in to save changes." }, 401);
-  if (
-    !req.headers.get("content-type")?.startsWith("application/json") ||
-    req.headers.get("sec-fetch-site") === "cross-site"
-  )
-    return json({ error: "Use your Freethink planner to make changes." }, 403);
+  const access = await storageRequest(req, "PUT", await owner());
+  if (access instanceof Response) return access;
+  const { user } = access;
   const parsed = z
-    .object({ version: z.number().int().nonnegative(), data })
-    .safeParse(await req.json().catch(() => null));
+    .strictObject({ version: z.number().int().nonnegative(), data })
+    .safeParse(access.body);
   if (!parsed.success)
     return json({ error: "Check class names, titles, dates and times." }, 400);
   const { version, data: plan } = parsed.data;
@@ -132,19 +133,9 @@ export async function PUT(req: Request) {
 }
 
 export async function DELETE(req: Request) {
-  const user = await owner();
-  if (!user)
-    return json({ error: "Sign in to the site to delete saved data." }, 401);
-  if (
-    req.headers.get("content-type")?.split(";")[0] !== "application/json" ||
-    req.headers.get("sec-fetch-site") === "cross-site"
-  )
-    return json({ error: "Use the planner to delete data." }, 403);
-  const body = (await req.json().catch(() => null)) as {
-    confirm?: string;
-  } | null;
-  if (body?.confirm !== "erase-my-planners")
-    return json({ error: "Confirm the deletion." }, 400);
+  const access = await storageRequest(req, "DELETE", await owner());
+  if (access instanceof Response) return access;
+  const { user } = access;
   await env.DB!.batch([
     env
       .DB!.prepare("DELETE FROM profiles WHERE json_extract(key,'$[0]')=?")

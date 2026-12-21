@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { z } from "zod";
+import { json, owner, storageRequest } from "./policy";
 
 export const dynamic = "force-dynamic";
 const lookup = z.string().regex(/^[0-9a-f]{64}$/);
@@ -16,32 +17,11 @@ const record = base.extend({
     .max(1800000)
     .regex(/^[a-zA-Z0-9+/]+={0,2}$/),
 });
-const json = (data: unknown, status = 200) =>
-  Response.json(data, {
-    status,
-    headers: { "Cache-Control": "private, no-store" },
-  });
-// Connect to a verified user session on your server before enabling persistence.
-async function owner(): Promise<string | null> {
-  return null;
-}
 export async function POST(req: Request) {
-  const user = await owner();
-  if (!user)
-    return json(
-      { error: "Your private site session has ended. Please sign in again." },
-      401,
-    );
-  if (
-    req.headers.get("content-type")?.split(";")[0] !== "application/json" ||
-    req.headers.get("sec-fetch-site") === "cross-site"
-  )
-    return json({ error: "Open Freethink to access profiles." }, 403);
-  const body = (await req.json().catch(() => null)) as Record<
-    string,
-    unknown
-  > | null;
-  if (!body || !lookup.safeParse(body.lookup).success)
+  const access = await storageRequest(req, "POST", await owner());
+  if (access instanceof Response) return access;
+  const { user, body } = access;
+  if (!lookup.safeParse(body.lookup).success)
     return json({ error: "Invalid profile." }, 400);
   const key = JSON.stringify([user, body.lookup]);
   if (body.action === "read") {

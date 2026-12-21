@@ -1,12 +1,21 @@
 import {
   copyFileSync as copy,
   mkdirSync,
+  readdirSync,
   readFileSync,
   writeFileSync,
 } from "node:fs";
 import { gunzipSync } from "node:zlib";
 for (const dir of ["public/fonts", "public/vendor", "public/ocr"])
   mkdirSync(dir, { recursive: true });
+// Vite copies public/ verbatim, independently of dev server file restrictions.
+for (const file of readdirSync("public", { recursive: true, withFileTypes: true })) {
+  if (
+    file.isSymbolicLink() ||
+    /^(?:\.env(?:\..*)?|\.npmrc|\.yarnrc\.yml|\.git)$|\.(?:pem|key|p12|pfx)$/i.test(file.name)
+  )
+    throw new Error("Remove private configuration, keys or links from public/ before serving.");
+}
 const install = (src, dest) => copy("node_modules/" + src, "public/" + dest);
 for (const name of ["pdf.min.mjs", "pdf.worker.min.mjs"])
   install("pdfjs-dist/build/" + name, "vendor/" + name);
@@ -51,7 +60,6 @@ for (const reader of ["tesseract.min.js", "worker.min.js"])
 copy("eng-license.txt", "public/ocr/eng-license.txt");
 for (const pkg of ["react", "react-dom", "lucide-react"])
   install(pkg + "/LICENSE", "vendor/" + pkg + "-license.txt");
-import { readdirSync } from "node:fs";
 for (const folder of ["standard_fonts", "cmaps", "wasm"]) {
   mkdirSync("public/vendor/" + folder, { recursive: true });
   for (const name of readdirSync("node_modules/pdfjs-dist/" + folder)) {
