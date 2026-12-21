@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import type { Course } from "../lib/freethink/model";
 import { Demo } from "./demo";
+import { morphMenu, type MenuAnchor } from "./atmosphere";
 import { readFiles, formats } from "../lib/freethink/files";
 export type Page = "Home" | "Classes" | "Deadlines" | "Drafts" | "Study guides";
 export type Mode = "Syllabus" | "Study material";
@@ -35,30 +36,52 @@ export function Dialog({
   children,
   close,
   wide = false,
+  anchor,
+  pending = false,
 }: {
   title: string;
   children: ReactNode;
   close: () => void;
   wide?: boolean;
+  anchor?: MenuAnchor;
+  pending?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const el = ref.current!;
-    const from = document.activeElement;
+    const from = anchor?.button ?? document.activeElement;
     el.showModal();
+    if (anchor) morphMenu(el, anchor.bounds);
     return () => {
       el.close();
       if (from instanceof HTMLElement && from.isConnected)
         from.focus({ preventScroll: true });
     };
-  }, []);
+  }, [anchor]);
+
+  function dismiss() {
+    const el = ref.current;
+    if (pending || el?.classList.contains("folding")) return;
+    if (!anchor || !el) return close();
+    const target = anchor.button.getBoundingClientRect();
+    const exit = morphMenu(el, target.width ? target : anchor.bounds, true);
+    if (!exit) return close();
+    el.classList.add("folding");
+    exit.onfinish = close;
+  }
   return (
     <dialog
       ref={ref}
-      className={wide ? "wide" : ""}
+      className={anchor ? "accountMenu" : wide ? "wide" : ""}
       onCancel={(e) => {
         e.preventDefault();
-        close();
+        dismiss();
+      }}
+      onClick={(event) => {
+        if (!anchor || event.target !== event.currentTarget) return;
+        const box = event.currentTarget.getBoundingClientRect();
+        if (event.clientX < box.left || event.clientX > box.right ||
+            event.clientY < box.top || event.clientY > box.bottom) dismiss();
       }}
       aria-label={title}
     >
@@ -67,7 +90,7 @@ export function Dialog({
         <button
           className="icon"
           type="button"
-          onClick={close}
+          onClick={dismiss}
           aria-label="Close"
         >
           <X />
@@ -96,7 +119,10 @@ export function Header({
   page: Page;
   go: (p: Page) => void;
   courses: Course[];
-  open: (s: "add" | "calendar" | "settings" | "signup" | "login") => void;
+  open: (
+    s: "add" | "calendar" | "settings" | "signup" | "login",
+    anchor?: MenuAnchor,
+  ) => void;
   choose: (id: string) => void;
   paused: boolean;
   toggle: () => void;
@@ -104,23 +130,41 @@ export function Header({
   const [menu, setMenu] = useState(false),
     [classes, setClasses] = useState(false);
   const ref = useRef<HTMLElement>(null);
+  const classButton = useRef<HTMLButtonElement>(null);
+  const classPanel = useRef<HTMLDivElement>(null);
+  const [keepClasses, setKeepClasses] = useState(false);
+  useLayoutEffect(() => {
+    const panel = classPanel.current;
+    const trigger = classButton.current;
+    if (!panel || !trigger) return;
+    const animation = morphMenu(panel, trigger.getBoundingClientRect(), !classes);
+    if (classes) setKeepClasses(true);
+    else if (animation) animation.onfinish = () => setKeepClasses(false);
+    else setKeepClasses(false);
+  }, [classes]);
   const shut = () => {
     setMenu(false);
     setClasses(false);
   };
+  function account(type: "login" | "signup", button: HTMLButtonElement) {
+    const bounds = button.getBoundingClientRect();
+    const mobile = ref.current?.querySelector<HTMLButtonElement>(".mobile");
+    shut();
+    open(type, { button: menu && mobile ? mobile : button, bounds });
+  }
   useEffect(() => {
     function out(e: Event) {
       if (!ref.current?.contains(e.target as Node)) shut();
     }
     function esc(e: KeyboardEvent) {
       if (e.key === "Escape") {
-        if (classes)
-          ref.current
-            ?.querySelector<HTMLButtonElement>("nav .relative>button")
-            ?.focus();
-        else if (menu)
+        if (classes) {
+          classButton.current?.focus();
+          setClasses(false);
+        } else if (menu) {
           ref.current?.querySelector<HTMLButtonElement>(".mobile")?.focus();
-        shut();
+          setMenu(false);
+        }
       }
     }
     document.addEventListener("pointerdown", out);
@@ -152,55 +196,64 @@ export function Header({
         <nav aria-label="Main">
           <div className="relative">
             <button
+              ref={classButton}
               className={"nav " + (page === "Classes" ? "on" : "")}
               aria-expanded={classes}
+              aria-controls={classes ? "class-options" : undefined}
               onClick={() => setClasses(!classes)}
             >
               Classes
               <ChevronDown />
             </button>
-            {classes && (
-              <div className="popup classes">
-                <button
-                  onClick={() => {
-                    shut();
-                    choose("");
-                  }}
-                >
-                  <BookOpen />
-                  All classes
-                </button>
-                {courses.map((c) => (
+            {(classes || keepClasses) && (
+              <div
+                id="class-options"
+                ref={classPanel}
+                className="popup classes"
+                inert={!classes}
+              >
+                <div className="classOptions">
                   <button
-                    key={c.id}
                     onClick={() => {
                       shut();
-                      choose(c.id);
+                      choose("");
                     }}
                   >
-                    <Dot color={c.color} />
-                    <span>{c.name}</span>
+                    <BookOpen />
+                    All classes
                   </button>
-                ))}
-                <button
-                  onClick={() => {
-                    shut();
-                    open("add");
-                  }}
-                >
-                  <Plus />
-                  Add class
-                </button>
-                <hr />
-                <button
-                  onClick={() => {
-                    shut();
-                    open("settings");
-                  }}
-                >
-                  <Settings2 />
-                  Planner settings
-                </button>
+                  {courses.map((c) => (
+                    <button
+                      key={c.id}
+                      onClick={() => {
+                        shut();
+                        choose(c.id);
+                      }}
+                    >
+                      <Dot color={c.color} />
+                      <span>{c.name}</span>
+                    </button>
+                  ))}
+                  <button
+                    onClick={() => {
+                      shut();
+                      open("add");
+                    }}
+                  >
+                    <Plus />
+                    Add class
+                  </button>
+                  <hr />
+                  <button
+                    onClick={() => {
+                      shut();
+                      open("settings");
+                    }}
+                  >
+                    <Settings2 />
+                    Planner settings
+                  </button>
+                </div>
               </div>
             )}
           </div>
@@ -254,20 +307,16 @@ export function Header({
               <button
                 className="nav log"
                 disabled={disabled}
-                onClick={() => {
-                  shut();
-                  open("login");
-                }}
+                aria-haspopup="dialog"
+                onClick={(e) => account("login", e.currentTarget)}
               >
                 Log in
               </button>
               <button
                 className="pill dark"
                 disabled={disabled}
-                onClick={() => {
-                  shut();
-                  open("signup");
-                }}
+                aria-haspopup="dialog"
+                onClick={(e) => account("signup", e.currentTarget)}
               >
                 Sign up
               </button>

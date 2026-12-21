@@ -13,7 +13,7 @@ import {
   X,
 } from "lucide-react";
 import { Header, Home, Sky, Blank, Dot, type Entry, type Page } from "./ui";
-import { transitionWorkspace, usePointerLight } from "./atmosphere";
+import { transitionWorkspace, usePointerLight, type MenuAnchor } from "./atmosphere";
 import { Import } from "./imports";
 import {
   EditClass,
@@ -55,7 +55,7 @@ import {
 } from "../lib/freethink/storage";
 import { prepare } from "../lib/freethink/study";
 type Panel =
-  | { type: "add" | "calendar" | "settings" | "signup" | "login" }
+  | { type: "add" | "calendar" | "settings" | "signup" | "login"; anchor?: MenuAnchor }
   | { type: "import"; entry: Entry; course: string; material?: Material }
   | { type: "class"; course: Course }
   | { type: "edit" | "new" | "draft"; d: Deadline };
@@ -318,7 +318,7 @@ function PlannerApp({ restricted }: { restricted: boolean }) {
         page={page}
         go={go}
         courses={plan.courses}
-        open={(type) => open({ type })}
+        open={(type, anchor) => open({ type, anchor })}
         choose={(c) => go(c ? "Deadlines" : "Classes", c)}
         paused={paused}
         toggle={toggle}
@@ -670,6 +670,7 @@ function PlannerApp({ restricted }: { restricted: boolean }) {
       {(panel?.type === "login" || panel?.type === "signup") && (
         <Account
           current={profile}
+          anchor={panel.anchor}
           plan={plan}
           initial={panel.type === "signup"}
           close={close}

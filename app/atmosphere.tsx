@@ -2,6 +2,59 @@
 import { useEffect, useRef } from "react";
 import { flushSync } from "react-dom";
 
+export type MenuAnchor = { button: HTMLButtonElement; bounds: DOMRect };
+const menuAnimations = new WeakMap<HTMLElement, Animation[]>();
+
+// Grow the panel surface from the trigger, then reveal its contents at full size.
+export function morphMenu(panel: HTMLElement, from: DOMRect, closing = false) {
+  const previous = menuAnimations.get(panel);
+  if (previous) {
+    previous[0].onfinish = null;
+    if (previous[0].playState === "running") {
+      // Reverse the contents and surface together, including rapid repeat clicks.
+      for (const animation of previous) {
+        animation.effect?.updateTiming({ fill: closing ? "both" : "none" });
+        animation.reverse();
+      }
+      return previous[0];
+    }
+    for (const animation of previous) animation.cancel();
+  }
+
+  const rect = panel.getBoundingClientRect();
+  if (!panel.animate || !rect.width || !rect.height || !from.width) return;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const timing: KeyframeAnimationOptions = {
+    duration: reduced ? (closing ? 145 : 205) : (closing ? 230 : 360),
+    direction: closing ? "reverse" : "normal",
+    fill: closing ? "both" : "none",
+  };
+  const x = from.left - rect.left;
+  const y = from.top - rect.top;
+  const sx = from.width / rect.width;
+  const sy = from.height / rect.height;
+  const radius = Math.min(from.width, from.height) / 2;
+  const start: Keyframe = {
+    transform: `translate(${x}px, ${y}px) scale(${sx}, ${sy})`,
+    borderRadius: `${radius / sx}px / ${radius / sy}px`,
+    opacity: 0.35,
+    easing: closing ? "cubic-bezier(.36,0,.35,1)" : "cubic-bezier(.2,.8,.2,1)",
+  };
+  const style = getComputedStyle(panel);
+  // The mobile Classes list is in flow. Make room as the surface expands.
+  if (style.position === "static") start.marginBottom = `-${rect.height}px`;
+  const end = { transform: "none", borderRadius: style.borderRadius, opacity: 1 };
+  const surface = panel.animate([start, end], timing);
+  const contents = Array.from(panel.children, (child) =>
+    child.animate(
+      [{ opacity: 0 }, { opacity: 0, offset: 0.28 }, { opacity: 1 }],
+      timing,
+    ),
+  );
+  menuAnimations.set(panel, [surface, ...contents]);
+  return surface;
+}
+
 // Commit the React update between the browser's two workspace snapshots.
 export function transitionWorkspace(update: () => void) {
   if (document.startViewTransition) {

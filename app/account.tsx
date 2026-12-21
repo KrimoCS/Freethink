@@ -2,6 +2,7 @@
 import { useState, type ChangeEvent, type FocusEvent } from "react";
 import { Eye, EyeOff, Mail, Phone, LockKeyhole } from "lucide-react";
 import { Dialog } from "./ui";
+import type { MenuAnchor } from "./atmosphere";
 import {
   identifier,
   profileId,
@@ -36,6 +37,7 @@ function shake(input: HTMLInputElement) {
 
 export function Account({
   current,
+  anchor,
   initial,
   close,
   plan,
@@ -44,6 +46,7 @@ export function Account({
   remove,
 }: {
   current: Profile | null;
+  anchor?: MenuAnchor;
   initial: boolean;
   close: () => void;
   plan: Planner;
@@ -267,9 +270,9 @@ export function Account({
   return (
     <Dialog
       title={signup ? "Sign up" : "Log in"}
-      close={() => {
-        if (!pending) close();
-      }}
+      anchor={anchor}
+      pending={pending}
+      close={close}
     >
       <form
         method="post"

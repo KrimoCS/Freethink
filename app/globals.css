@@ -501,6 +501,21 @@ nav {
 .classes {
   width: 235px;
 }
+.classOptions {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+}
+.popup.classes,
+dialog.accountMenu {
+  transform-origin: top left;
+}
+.nav[aria-expanded] > svg {
+  transition: transform 0.28s var(--ease);
+}
+.nav[aria-expanded="true"] > svg {
+  transform: rotate(180deg);
+}
 .modeList {
   right: 0;
   width: 205px;
@@ -834,20 +849,12 @@ nav {
 ::view-transition-new(planner) {
   animation: focusSection var(--section-in) var(--section-delay) var(--ease) both;
 }
-.classes.popup {
-  --section-blur: 4px;
-  animation: focusSection 180ms var(--ease) backwards;
-}
 @media (prefers-reduced-motion: reduce) {
   :root:has(#planner) {
     --section-blur: 4px;
     --section-out: 100ms;
     --section-in: 175ms;
     --section-delay: 52ms;
-  }
-  .classes.popup {
-    --section-blur: 2px;
-    animation-duration: 120ms;
   }
 }
 .workspace h1 {
@@ -1269,6 +1276,33 @@ dialog.wide {
 dialog::backdrop {
   background: #1e142c48;
   backdrop-filter: blur(8px);
+}
+dialog.accountMenu {
+  box-shadow: 0 20px 64px -14px #28144438, 0 4px 16px #2814440d;
+}
+@media (min-width: 926px) {
+  dialog.accountMenu {
+    inset: 68px clamp(24px, 3.4vw, 65px) auto auto;
+    margin: 0;
+    width: 480px;
+    max-height: calc(100dvh - 86px);
+    border-radius: 23px;
+  }
+}
+@keyframes accountShade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+dialog.accountMenu::backdrop {
+  background: #20173021;
+  backdrop-filter: blur(4px);
+  animation: accountShade 220ms var(--ease) both;
+}
+dialog.accountMenu.folding {
+  pointer-events: none;
+}
+dialog.accountMenu.folding::backdrop {
+  animation: accountShade 130ms ease-in reverse both;
 }
 .dialog-title,
 .dialog-actions {
